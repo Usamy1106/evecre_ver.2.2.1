@@ -64,6 +64,13 @@ const PLANT_GAP = K('PLANT_GAP'), PLANT_MIN_BAND = K('PLANT_MIN_BAND');
 const plantsCollide = (a, b) =>
   a.x < b.x + b.w + PLANT_GAP && b.x < a.x + a.w + PLANT_GAP &&
   a.y < b.y + b.h && b.y < a.y + a.h;
+// ★mountainPath.js の _plantsOverlapTooMuch と同じ条件（別の地形の草木。座標はキャンバス下端から）
+const PLANT_CROSS_OVERLAP = K('PLANT_CROSS_OVERLAP');
+const plantsOverlapTooMuch = (a, b) => {
+  const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return ox > 0 && oy > 0 && ox * oy > PLANT_CROSS_OVERLAP * Math.min(a.w * a.h, b.w * b.h);
+};
 const MAX_DRIFT = K('MAX_DRIFT');
 
 // 素材の一覧と調整値。★テスト側に複製せず、実装と同じものを読む
@@ -597,6 +604,22 @@ section('[F] 植物が重ならず、設定の範囲に収まる');
 
   ok(`★同じ地形の植物どうしが重ならない（絵の箱どうし・横 ${PLANT_GAP}px のすき間込み）`,
     overlap.length === 0, overlap.slice(0, 3).join(' '));
+  // ★別の地形の草木どうしも重なりすぎない（2026-11-29。多少は許す＝小さいほうの絵の PLANT_CROSS_OVERLAP まで）
+  {
+    const crossHit = [];
+    for (const ev of events) {
+      const parts = build(48, ev).parts;
+      const all = [];
+      parts.forEach((pt, k) => pt.plants.forEach(pl => all.push({ k, x: pl.x, y: pt.y + pl.y, w: pl.w, h: pl.h })));
+      for (let i = 0; i < all.length; i++) {
+        for (let j = i + 1; j < all.length; j++) {
+          if (all[i].k !== all[j].k && plantsOverlapTooMuch(all[i], all[j])) crossHit.push(`${ev}[${all[i].k}∩${all[j].k}]`);
+        }
+      }
+    }
+    ok(`★別の地形の草木どうしが重なりすぎない（小さいほうの絵の ${PLANT_CROSS_OVERLAP * 100}% まで）`,
+      crossHit.length === 0, crossHit.slice(0, 3).join(' '));
+  }
   ok('★根元が見えている斜面の中にある（手前の地形に隠れない・稜線から浮かない）',
     outBand.length === 0, outBand.slice(0, 3).join(' '));
   // ★縦にも散っていること（稜線沿いの1列に戻っていない）。

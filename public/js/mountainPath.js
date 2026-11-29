@@ -160,6 +160,13 @@ const MAX_PLANTS = 200;
 const PLANT_TRIES = 16;
 // 植物どうしの最低すき間（素材px）。0 にすると葉が触れて1本の茂みに見える
 const PLANT_GAP = 60;
+// ★**別の地形**の草木どうしが重なってよい割合（重なった面積 ÷ 小さいほうの絵の面積）。2026-11-29。
+//   地形は縦に重ねて積むので、手前の地形の草木の先端が奥の地形の草木に食い込む。以前は同じ地形の
+//   中でしか重なりを見ておらず、草木の8割が別の草木と重なっていた（重なりすぎという指摘）。
+//   「多少重なるのはよい」ので 0 にはしない（奥行きが出る・本数を減らしすぎない）。
+//   ★同じ地形の中は従来どおり _plantsCollide（重ならない・PLANT_GAP 込み）。
+//   ★check:mountain も同じ値で検査する。
+const PLANT_CROSS_OVERLAP = 0.15;
 // ★根元を散らす高さの最小の幅（素材px）。見えている斜面がとても狭い地形でも、
 //   これだけの幅に根元を散らす。幅が0に近いと、同じ高さに横一列で並んでしまう
 //   （check:mountain の「同じ高さに並ばない」で検出した）。
@@ -629,6 +636,18 @@ function _plantsCollide(a, b) {
 }
 
 /**
+ * **別の地形**の草木2本が重なりすぎているか。座標はどちらも**キャンバス下端から**（地形の y を足したもの）。
+ * 重なった面積が、小さいほうの絵の PLANT_CROSS_OVERLAP を超えたら true。
+ * ★絵の箱で見る（素材は透明の余白を持つので、実際の葉の重なりはこれより小さい）。
+ */
+function _plantsOverlapTooMuch(a, b) {
+  const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  if (ox <= 0 || oy <= 0) return false;
+  return ox * oy > PLANT_CROSS_OVERLAP * Math.min(a.w * a.h, b.w * b.h);
+}
+
+/**
  * 地形を下から積む計画を立てる。
  *
  * 座標 y は**キャンバス下端からの素材px**。パーツ k の下端が y_k、上端が y_k + h_k。
@@ -765,6 +784,9 @@ function _plantingPlan(eventId, parts, board) {
   }
 
   let budget = MAX_PLANTS;
+  // ★ほかの地形に植えた草木（キャンバス下端からの座標）。別の地形の草木と重なりすぎないよう引き直すのに使う。
+  //   地形は下（手前）から順に植えるので、手前の草木が先に場所を取り、奥の草木がそれを避ける。
+  const placedAll = [];
   for (let i = 0; i < cands.length; i++) {
     const { k, cfg } = cands[i];
     if (i % cfg.every !== 0) continue;      // ★候補の並びで間引く
@@ -811,7 +833,8 @@ function _plantingPlan(eventId, parts, board) {
       let x = -1;
       for (let t = 0; t < PLANT_TRIES; t++) {
         const cand = _rndIntMix(`${eventId}:px:${k}:${j}:${t}`, 0, Math.max(0, ART_W - w));
-        const hit = placed.some(q => _plantsCollide(q, { x: cand, y, w, h }));
+        const hit = placed.some(q => _plantsCollide(q, { x: cand, y, w, h }))
+          || placedAll.some(q => _plantsOverlapTooMuch(q, { x: cand, y: part.y + y, w, h }));
         if (!hit && !hitsBoard(part.y, cand, y, w, h)) { x = cand; break; }
       }
       if (x < 0) continue;
@@ -824,6 +847,7 @@ function _plantingPlan(eventId, parts, board) {
     placed.sort((a, b) => b.y - a.y);
 
     if (placed.length === 0) continue;
+    for (const q of placed) placedAll.push({ x: q.x, y: part.y + q.y, w: q.w, h: q.h });
     out.set(k, placed);
     budget -= placed.length;
   }
