@@ -291,7 +291,7 @@ export function renderMainBoard(container) {
     else bindArchivePreviewTap(container);
     _focusArchiveMission();
   }
-  // ★セグメンテッドコントロールのつまみを滑らせる（通知タブの絞り込み）
+  // ★セグメンテッドコントロールのつまみを滑らせる（私の／みんなのやること・通知タブの絞り込み・アーカイブのプレビュー｜編集）
   Components.segmentedSettle();
 
   if (state.mainBoardTab === 'MAIN') {
@@ -1419,17 +1419,13 @@ function _renderMainTab(p) {
         </div>` : ''}`;
 
   // 表示モード切替（私のやること / みんなのやること）。★広い画面の右列でも同じものを使う
-  const viewToggleHtml = `
-        <div class="p-main-board__view-toggle">
-          <button type="button" onclick="window._app.setMissionViewMode('mine')"
-            class="p-main-board__view-button${viewMode === 'mine' ? ' is-active' : ''}">
-            私のやること
-          </button>
-          <button type="button" onclick="window._app.setMissionViewMode('all')"
-            class="p-main-board__view-button${viewMode === 'all' ? ' is-active' : ''}">
-            みんなのやること
-          </button>
-        </div>`;
+  // ★見た目と動き（白いつまみが左右に滑る）はタスク作成の「基本設定／詳細設定」と同じ共通部品（2026-11-29）。
+  //   つまみを滑らせるのは renderMainBoard の最後の Components.segmentedSettle()。
+  //   ★id（'mission-view'）は場所ごとに固定。スマホの下部パネルと広い画面の右列は同時に出ないので共用してよい
+  const viewToggleHtml = Components.Segmented('mission-view', [
+    { id: 'mine', label: '私のやること',     onclick: "window._app.setMissionViewMode('mine')" },
+    { id: 'all',  label: 'みんなのやること', onclick: "window._app.setMissionViewMode('all')" },
+  ], { active: viewMode, className: 'p-main-board__view-toggle' });
 
   // 下部パネルの中身：タスク一覧（背景レイヤーの山がカードの隙間から見える）
   const bottomPanelInner = `
