@@ -2532,6 +2532,30 @@ app.get('/api/data', requireAuth, async (req, res) => {
 //     クライアントの12時間より少し短くして、ふだんの12時間ごとの更新は断らない
 //   - 断るときは { ok:false, code:'too_soon' }。クライアントは今の提案を残して10分後に呼び直す
 const PROPOSAL_GEN_COOLDOWN_MS = 11 * 60 * 60 * 1000;
+
+// ★提案の3枠の属性（2026-11-29）。左から 水（mizu）＝運営／森（mori）＝制作／岩（iwa）＝企画。
+//   提案キャラクターの体の色がラベルの色を表すので、なるべくその属性の提案を入れる。
+//   森は制作を優先し、無ければ広報も受ける（広報の体色のキャラは居ない）。
+//   ★public/js/constants.js の PROPOSAL_CHARACTERS（domains）と同じ並びに保つこと。AI のプロンプト（lib/aiProposalClient.js）も同じ。
+const PROPOSAL_SLOT_TAGS = [['運営'], ['制作', '広報'], ['企画']];
+
+/**
+ * 提案を属性の枠に振り分ける。返り値の slots は枠と同じ長さ（合うものが無い枠は null）、leftovers は入らなかったもの。
+ * ★優先のタグで全枠を埋めてから、2番手のタグで空いた枠を埋める。
+ */
+function _arrangeProposalSlots(list) {
+  const slots = PROPOSAL_SLOT_TAGS.map(() => null);
+  const used = new Set();
+  const maxRank = Math.max(...PROPOSAL_SLOT_TAGS.map(t => t.length));
+  for (let rank = 0; rank < maxRank; rank++) {
+    PROPOSAL_SLOT_TAGS.forEach((tags, i) => {
+      if (slots[i] || !tags[rank]) return;
+      const p = list.find(x => x && !used.has(x) && x.tag === tags[rank]);
+      if (p) { slots[i] = p; used.add(p); }
+    });
+  }
+  return { slots, leftovers: list.filter(x => x && !used.has(x)) };
+}
 const proposalLimiter = rateLimit({
   windowMs:       60 * 60 * 1000,
   max:            20,
@@ -2649,17 +2673,24 @@ app.post('/api/events/:id/proposals/generate', requireAuth, proposalLimiter, asy
           tag: m.tag, tags: m.tags, status: m.status, dates: m.dates,
           originProposalId: m.originProposalId,
         })),
+        slotTags:       PROPOSAL_SLOT_TAGS,
       });
       proposals  = r.proposals;
       newUsedIds = r.newUsedIds;
     }
 
-    // ★AI の提案が重複除去で1〜2件に減ったときは、テンプレートで3件まで補う（2026-09-29）。
+    // ★AI の提案を属性の枠（PROPOSAL_SLOT_TAGS）に振り分ける（2026-11-29）。AI には1件ずつ別の属性で
+    //   返すよう頼んでいるが、守られないことがある（開発DBで3件そろった提案の半分は属性が偏っていた）。
+    // ★合う提案が無い枠は、その属性のテンプレートで補う（下）。テンプレートも無ければ、枠に合わなかった
+    //   AI の提案を入れる（属性はなるべく合わせるが、枠は空けない）。
+    // ★AI の提案が重複除去で1〜2件に減ったときも、同じく補う（2026-09-29）。
     //   以前は減ったまま返し、生成時刻だけを「今」に打っていたので、12時間以上たって開いた直後でも
     //   空いた枠に「12時間後に新しい提案が届きます」と出ていた。
     //   ★避けるタイトルには、AI が今回出したぶんも入れる（補ったものと重ならないように）。
-    const PROPOSAL_SLOTS = 3;
-    if (proposals.length < PROPOSAL_SLOTS && typeof newUsedIds === 'undefined') {
+    const PROPOSAL_SLOTS = PROPOSAL_SLOT_TAGS.length;
+    const arranged = _arrangeProposalSlots(proposals);
+    const missingSlots = arranged.slots.map((x, i) => (x ? -1 : i)).filter(i => i >= 0);
+    if (missingSlots.length && typeof newUsedIds === 'undefined') {
       try {
         const fill = proposalEngine.generateProposals({
           name:           flat.name        || '',
@@ -2680,12 +2711,22 @@ app.post('/api/events/:id/proposals/generate', requireAuth, proposalLimiter, asy
             tag: m.tag, tags: m.tags, status: m.status, dates: m.dates,
             originProposalId: m.originProposalId,
           })),
+          slotTags:       missingSlots.map(i => PROPOSAL_SLOT_TAGS[i]),
         });
         const titles = new Set(proposals.map(x => x.title));
-        const extra = (fill.proposals || []).filter(x => x && !titles.has(x.title))
-          .slice(0, PROPOSAL_SLOTS - proposals.length);
+        const pool = (fill.proposals || []).filter(x => x && !titles.has(x.title));
+        const extra = [];
+        for (const i of missingSlots) {
+          // その枠の属性に合うテンプレート → 枠に合わなかった AI の提案 → 残りのテンプレート
+          const tags = PROPOSAL_SLOT_TAGS[i];
+          const byTag = tags.map(t => pool.find(x => !extra.includes(x) && x.tag === t)).find(Boolean);
+          if (byTag) { arranged.slots[i] = byTag; extra.push(byTag); continue; }
+          const left = arranged.leftovers.shift();
+          if (left) { arranged.slots[i] = left; continue; }
+          const any = pool.find(x => !extra.includes(x));
+          if (any) { arranged.slots[i] = any; extra.push(any); }
+        }
         if (extra.length) {
-          proposals  = [...proposals, ...extra];
           // ★補ったテンプレのぶんだけ既出にする（テンプレ経由の生成と同じ扱い）
           //   提案の id は「テンプレの id＋_＋接尾辞」（proposalEngine.generateProposals）なので、接尾辞を外して比べる
           const extraTplIds = new Set(extra.map(x => String(x.id).slice(0, String(x.id).lastIndexOf('_'))));
@@ -2695,6 +2736,9 @@ app.post('/api/events/:id/proposals/generate', requireAuth, proposalLimiter, asy
         console.warn('[proposal] top-up with templates failed:', e.message);
       }
     }
+    // 補えなかった枠には、枠に合わなかった提案を入れる（空けない）。並びは枠の順（水・森・岩）
+    arranged.slots.forEach((x, i) => { if (!x && arranged.leftovers.length) arranged.slots[i] = arranged.leftovers.shift(); });
+    proposals = arranged.slots.filter(Boolean).slice(0, PROPOSAL_SLOTS);
 
     // lastProposalGeneratedAt（常に更新）と usedProposalIds（テンプレ時のみ）を直接更新（CRDT外フィールド）
     const now = Date.now();
