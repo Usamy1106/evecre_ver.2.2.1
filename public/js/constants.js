@@ -353,8 +353,9 @@ export const REFLECT_HINTS = {
 // ★body / iris ともファイル名は id と一致させてある（以前 body だけ kusa / ishi
 //   だったが 2026-08-26 にリネーム済み）。素材を差し替えるときも命名を崩さないこと。
 //   体の色：mizu=青 #209DDB / mori=緑 #28AB3D / iwa=黄 #F5B600
-// ★domains は「その枠に出したい提案のタグ」。AI プロンプト（lib/aiProposalClient.js）と
-//   表示時の並べ替え（views/mainBoard.js）の両方がこの順に依存している。
+// ★domains は「その枠に出したい提案のタグ」（先頭ほど優先）。水＝運営／森＝制作（無ければ広報）／岩＝企画（2026-11-29）。
+//   AI プロンプト（lib/aiProposalClient.js）・サーバーの枠の振り分け（server.js の PROPOSAL_SLOT_TAGS）・
+//   表示の枠（views/mainBoard.js の proposalSlots）がこの順に依存している。変えるときは3か所そろえること。
 export const PROPOSAL_CHARACTERS = [
   { id: 'mizu', body: 'character-mizu-body.svg', iris: 'character-mizu-iris.svg', domains: ['運営'] },
   { id: 'mori', body: 'character-mori-body.svg', iris: 'character-mori-iris.svg', domains: ['制作', '広報'] },

@@ -1152,35 +1152,38 @@ function _renderMainTab(p) {
       </button>
     </div>`;
 
-  // ★提案は「担当領域の順」に並べ替えてから枠に流し込む。枠の位置は固定で、
-  //   左から mizu（運営）→ mori（制作・広報）→ iwa（企画）が必ず1体ずつ並ぶ。
-  //   AI には1件ずつ別領域で返すよう指示してあるが（lib/aiProposalClient.js）、
-  //   外したときのために、ここでも領域順に寄せて体の色とタグを合わせにいく。
-  //   ★同率のときは元の順を保つ（安定ソート）。並びが毎回入れ替わると落ち着かない。
-  const _domainRank = (tag) => {
-    const i = PROPOSAL_CHARACTERS.findIndex(c => c.domains.includes(tag));
-    return i < 0 ? PROPOSAL_CHARACTERS.length : i;
-  };
+  // ★提案は**その属性のキャラの枠**に置く（2026-11-29）。枠の位置は固定で、左から
+  //   mizu（運営）→ mori（制作。無ければ広報）→ iwa（企画）。
+  //   以前は属性の順に並べ替えて左から詰めていたので、1件採用すると残りが左へずれ、
+  //   制作の提案が水の枠に出るなど、体の色とタグが食い違っていた。
+  //   AI には1件ずつ別の属性で返すよう指示し（lib/aiProposalClient.js）、サーバーも枠に振り分けて
+  //   補っている（server.js の _arrangeProposalSlots）。ここは古いデータ・外れたときの受け皿。
+  //   ★どの枠の属性にも合わない提案は、空いている枠に入れる（枠は空けない）。同率は元の順を保つ。
   // ★出すのは**キャラクターの数（3体）まで**。4件目以降は描かない。
   //   以前は p.proposals の件数ぶん描いており、溢れたぶんが最後のキャラ（岩・黄）の色で
   //   下の段に並んでいた（本番は3件以内だが、開発DBに6件のイベントが実在した）。
   //   データ側も state.js の _checkProposalCycle が3件に詰め直す。
-  const orderedProposals = [...p.proposals]
-    .map((pr, i) => ({ pr, i }))
-    .sort((a, b) => (_domainRank(a.pr.tag) - _domainRank(b.pr.tag)) || (a.i - b.i))
-    .map(x => x.pr)
-    .slice(0, PROPOSAL_CHARACTERS.length);
+  const proposalSlots = PROPOSAL_CHARACTERS.map(() => null);
+  {
+    const rest = [...p.proposals];
+    const maxRank = Math.max(...PROPOSAL_CHARACTERS.map(c => c.domains.length));
+    for (let rank = 0; rank < maxRank; rank++) {
+      PROPOSAL_CHARACTERS.forEach((c, i) => {
+        if (proposalSlots[i] || !c.domains[rank]) return;
+        const k = rest.findIndex(pr => pr && pr.tag === c.domains[rank]);
+        if (k >= 0) proposalSlots[i] = rest.splice(k, 1)[0];
+      });
+    }
+    proposalSlots.forEach((x, i) => { if (!x && rest.length) proposalSlots[i] = rest.shift(); });
+  }
 
-  const proposalCards = orderedProposals.map((pr, i) => {
-    const ch = PROPOSAL_CHARACTERS[i] || PROPOSAL_CHARACTERS[PROPOSAL_CHARACTERS.length - 1];
-    return _characterBoxHtml(ch, i, {
-      state: 'ready',
-      badge: true,
-      onClick: `window._app.addProposalToMission('${pr.id}')`,
-      inner: `<h3 class="p-main-board__proposal-title">${_esc(pr.title)}</h3>`,
-      help: `window._app.showProposalHelp(event, '${pr.id}')`,
-    });
-  }).join('');
+  const proposalCardHtml = (pr, i) => _characterBoxHtml(PROPOSAL_CHARACTERS[i], i, {
+    state: 'ready',
+    badge: true,
+    onClick: `window._app.addProposalToMission('${pr.id}')`,
+    inner: `<h3 class="p-main-board__proposal-title">${_esc(pr.title)}</h3>`,
+    help: `window._app.showProposalHelp(event, '${pr.id}')`,
+  });
 
   const missionCardList = displayMissions.length === 0
     ? (_pillarFilter
@@ -1397,24 +1400,21 @@ function _renderMainTab(p) {
       <!-- 提案カード（管理者権限のあるユーザーのみ表示）-->
       ${canMgr ? `
         <div class="p-main-board__proposals${state.charactersIntro ? ' is-intro' : ''}${state.proposalsRevealed ? ' is-revealing' : ''}" data-coach="proposals">
-          ${proposalCards}
           ${(() => {
             // ★空きスロットもキャラクターで埋める（枠は常に3つ・位置固定）。
             //   生成中＝会議している見た目、更新待ち＝寝ている見た目。
-            const missing = PROPOSAL_CHARACTERS.length - orderedProposals.length;
-            if (missing <= 0) return '';
             const generating = !p.lastProposalGeneratedAt || state._proposalFetching;
             const nextAt = (p.lastProposalGeneratedAt || 0) + 12 * 60 * 60 * 1000;
             const remHr  = Math.ceil(Math.max(0, nextAt - Date.now()) / (1000 * 60 * 60));
             const label  = generating
               ? 'AIが提案を<br>生成中'
               : (remHr <= 0 ? '準備中...' : `${remHr}時間後に<br>新しい提案が<br>届きます`);
-            return PROPOSAL_CHARACTERS.slice(orderedProposals.length).map((ch, k) =>
-              _characterBoxHtml(ch, orderedProposals.length + k, {
-                state: generating ? 'meeting' : 'sleeping',
-                badge: false,
-                inner: `<p class="p-main-board__proposal-wait-text">${label}</p>`,
-              })).join('');
+            return proposalSlots.map((pr, i) => pr ? proposalCardHtml(pr, i)
+              : _characterBoxHtml(PROPOSAL_CHARACTERS[i], i, {
+                  state: generating ? 'meeting' : 'sleeping',
+                  badge: false,
+                  inner: `<p class="p-main-board__proposal-wait-text">${label}</p>`,
+                })).join('');
           })()}
         </div>` : ''}`;
 
