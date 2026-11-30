@@ -98,6 +98,8 @@ export function renderPillarEdit(appEl) {
   if (!p || !state.canManageCurrentEvent()) { state.closePillarEdit(); return; }
   const d = _draft(p);
   const full = d.items.length >= PILLARS_MAX;
+  // ★「自分で足す」で名前がまだ空の柱があれば、候補はそこへ入る（埋まっていても候補を押せる）
+  const hasBlank = !!_blankItem(d);
   const purpose = submissionText(p.clearedData?.['def-1']);
   const names = new Set(d.items.map(x => x.name.trim()));
   const active = d.items.find(x => x.id === d.activeId) || null;
@@ -178,7 +180,7 @@ export function renderPillarEdit(appEl) {
               ${c.items.map(name => {
                 const on = names.has(name);
                 return `<button type="button" data-pillar-suggest="${_esc(name)}" data-pillar-suggest-cat="${_esc(c.id)}" aria-pressed="${on}"
-                  ${!on && full ? 'disabled' : ''}
+                  ${!on && full && !hasBlank ? 'disabled' : ''}
                   class="p-pillar-edit__chip${on ? ' is-selected' : ''}">${_esc(name)}</button>`;
               }).join('')}
             </div>
@@ -202,6 +204,16 @@ export function renderPillarEdit(appEl) {
 /** 区分をまだ選んでいない自由記述の柱（★保存済みの古い柱は対象外。止めない） */
 function _needsCat(it) {
   return !!it && !it.saved && !it.cat;
+}
+
+/**
+ * 「自分で足す」で足して、名前をまだ書いていない柱（2026-11-30）。候補を押したら、ここを候補で上書きする。
+ * ★開いている欄の柱を先に。★保存済みの柱は対象外（名前が空でも、タスクが紐づいている id を書き換えない）
+ */
+function _blankItem(d) {
+  const blank = (x) => x && !x.saved && !x.suggested && !String(x.name || '').trim();
+  const active = d.items.find(x => x.id === d.activeId);
+  return blank(active) ? active : (d.items.find(blank) || null);
 }
 
 /** 柱を外す。保存済みでタスクが紐づいているときは確認を挟む */
@@ -233,6 +245,9 @@ function _bind(appEl, p, d) {
       label.querySelector('.p-pillar-char__name-text').textContent = it.name.trim() || '名前を入力';
       label.classList.toggle('is-placeholder', !it.name.trim());
     }
+    // ★名前を書いた／消したで「空の柱に候補を入れられるか」が変わる。埋まっているときの候補の押せる・押せないだけ合わせる
+    const lock = d.items.length >= PILLARS_MAX && !_blankItem(d);
+    appEl.querySelectorAll('[data-pillar-suggest][aria-pressed="false"]').forEach(b => { b.disabled = lock; });
   });
 
   // キャラをタップ → その柱の名前を直す（もう一度で閉じる）
@@ -264,6 +279,14 @@ function _bind(appEl, p, d) {
       const name = el.dataset.pillarSuggest;
       const it = d.items.find(x => x.name.trim() === name);
       if (it) { _remove(d, p, it.id); return; }
+      // ★「自分で足す」の空の柱があれば、後から押した候補で上書きする（同じ場所・同じキャラの枠に入る）
+      const blank = _blankItem(d);
+      if (blank) {
+        Object.assign(blank, { name, cat: el.dataset.pillarSuggestCat || null, suggested: true });
+        d.newId = blank.id; d.activeId = null; d.confirmId = null;
+        state.render();
+        return;
+      }
       if (d.items.length >= PILLARS_MAX) return;
       const id = newPillarId();
       // ★候補の区分をそのまま持たせる（キャラが決まる）
