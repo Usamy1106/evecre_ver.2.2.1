@@ -56,7 +56,10 @@
   height: 6px;
   border-radius: var(--radius-full);
   background-color: var(--color-border);
-  transition: all var(--duration-slow) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-slow);
+  transition-timing-function: var(--ease);
 }
 
 /* 通過済み：色は付くが伸びない */

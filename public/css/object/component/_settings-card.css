@@ -114,6 +114,19 @@
   margin-top: var(--space-2);
 }
 
+/* 入力欄の見出し（メール・パスワードの変更）。★placeholder をラベルの代わりにしない（ics.media 221208 の 6）。2026-11-30 */
+.c-settings-card__input-label {
+  display: block;
+  margin-top: var(--space-3);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-heavy);
+  color: var(--color-text-muted);
+}
+
+.c-settings-card__input-label + .c-settings-card__input {
+  margin-top: var(--space-1);
+}
+
 /* ［キャンセル］［保存］を横に並べる */
 .c-settings-card__actions {
   display: flex;

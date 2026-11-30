@@ -39,8 +39,10 @@
   align-items: center;
 }
 
-.p-purpose:not(.p-purpose--empty) .p-purpose__main:hover:not(:disabled) {
-  background-color: var(--color-warning-pale);
+@media (any-hover: hover) {
+  .p-purpose:not(.p-purpose--empty) .p-purpose__main:hover:not(:disabled) {
+    background-color: var(--color-warning-pale);
+  }
 }
 
 .p-purpose__body {

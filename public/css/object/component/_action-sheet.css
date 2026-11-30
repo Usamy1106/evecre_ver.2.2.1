@@ -55,8 +55,10 @@
   color: var(--color-text);
 }
 
-.c-action-sheet__item:hover {
-  background-color: var(--color-bg);
+@media (any-hover: hover) {
+  .c-action-sheet__item:hover {
+    background-color: var(--color-bg);
+  }
 }
 
 /* ★取り消せない操作（削除・脱退）。色だけに頼らず文言でも示すこと */
@@ -64,8 +66,10 @@
   color: var(--color-danger);
 }
 
-.c-action-sheet__item--danger:hover {
-  background-color: var(--color-danger-pale);
+@media (any-hover: hover) {
+  .c-action-sheet__item--danger:hover {
+    background-color: var(--color-danger-pale);
+  }
 }
 
 /* 何かを新しく作る項目（「新規プロジェクトを作成」）*/
@@ -79,8 +83,10 @@
   color: var(--color-primary);
 }
 
-.c-action-sheet__item.is-current:hover {
-  background-color: var(--color-primary-pale2);
+@media (any-hover: hover) {
+  .c-action-sheet__item.is-current:hover {
+    background-color: var(--color-primary-pale2);
+  }
 }
 
 /* 行の右端に添える印（「追加済み」）*/

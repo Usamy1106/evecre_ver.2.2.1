@@ -193,7 +193,7 @@ function _confirmForm(sec) {
     <div class="p-auth__form">
       <div class="c-field">
         <label class="c-field__label" for="pc-pw">新しいパスワード</label>
-        <input id="pc-pw" type="password"
+        <input id="pc-pw" type="password" autocomplete="new-password"
           class="c-input c-input--block${errors.newPassword ? ' is-error' : ''}"
           placeholder="8文字以上の英数字"
           value="${_esc(sec.newPassword || '')}" maxlength="100">
@@ -201,7 +201,7 @@ function _confirmForm(sec) {
       </div>
       <div class="c-field">
         <label class="c-field__label" for="pc-pw2">確認のため もう一度</label>
-        <input id="pc-pw2" type="password"
+        <input id="pc-pw2" type="password" autocomplete="new-password"
           class="c-input c-input--block${errors.mismatch ? ' is-error' : ''}"
           placeholder="同じパスワード"
           value="${_esc(sec.newPassword2 || '')}" maxlength="100">

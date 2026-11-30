@@ -78,8 +78,10 @@
   transition: opacity var(--duration-fast) var(--ease);
 }
 
-.c-file-card__action:hover {
-  opacity: .8;
+@media (any-hover: hover) {
+  .c-file-card__action:hover {
+    opacity: .8;
+  }
 }
 
 .c-file-card__action--primary {

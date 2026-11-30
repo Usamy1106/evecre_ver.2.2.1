@@ -61,8 +61,10 @@
   text-decoration: none;
 }
 
-.p-app-shell__user-item:hover {
-  background-color: var(--color-bg);
+@media (any-hover: hover) {
+  .p-app-shell__user-item:hover {
+    background-color: var(--color-bg);
+  }
 }
 
 /* 2つ目以降は仕切り線を引く */
@@ -74,8 +76,10 @@
   color: var(--color-danger);
 }
 
-.p-app-shell__user-item--danger:hover {
-  background-color: var(--color-danger-pale);
+@media (any-hover: hover) {
+  .p-app-shell__user-item--danger:hover {
+    background-color: var(--color-danger-pale);
+  }
 }
 
 /* 続けて入力欄が並ぶときの下余白（c-modal__field より詰める）*/

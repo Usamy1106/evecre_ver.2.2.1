@@ -305,8 +305,10 @@
   transition: opacity var(--duration-fast) var(--ease);
 }
 
-.p-main-board__proposal-help:hover {
-  opacity: 1;
+@media (any-hover: hover) {
+  .p-main-board__proposal-help:hover {
+    opacity: 1;
+  }
 }
 
 .p-main-board__proposal-help-icon {
@@ -452,8 +454,10 @@
   transition: opacity var(--duration-fast) var(--ease);
 }
 
-.p-main-board__mission-action:hover {
-  opacity: 1;
+@media (any-hover: hover) {
+  .p-main-board__mission-action:hover {
+    opacity: 1;
+  }
 }
 
 /* 締め切り。超過・当日は赤にするが「N日超過」と日数も併記するので

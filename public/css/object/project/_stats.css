@@ -109,7 +109,8 @@
   height: 100%;
   border-radius: var(--radius-full);
   background-color: var(--bar-color, var(--color-primary));
-  transition: width var(--duration-slow) var(--ease);
+  /* ★幅の transition は外した（2026-11-30）。幅はレイアウトに響く（ics.media 221208 の 13）うえ、
+     画面は innerHTML で作り直すので一度も動いていなかった */
 }
 
 .p-stats__bar-value {

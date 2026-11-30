@@ -34,6 +34,8 @@
 }
 
 .c-editor:focus {
+  /* ★選んでいることは枠の色で見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  border-color: var(--color-primary);
   outline: none;
 }
 
@@ -96,8 +98,10 @@
   transition: opacity var(--duration-fast) var(--ease);
 }
 
-.c-editor__embed-remove:hover {
-  opacity: 1;
+@media (any-hover: hover) {
+  .c-editor__embed-remove:hover {
+    opacity: 1;
+  }
 }
 
 /* 文章の途中に置いた PDF（1ページ目の絵＋名前）。塊としては画像と同じ扱い */
@@ -230,8 +234,10 @@
   transition: opacity var(--duration-fast) var(--ease);
 }
 
-.c-editor-field__pick:hover {
-  opacity: .7;
+@media (any-hover: hover) {
+  .c-editor-field__pick:hover {
+    opacity: .7;
+  }
 }
 
 
@@ -259,9 +265,11 @@
   transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
 }
 
-.c-editor-field__format-btn:hover {
-  background-color: var(--color-bg);
-  color: var(--color-text);
+@media (any-hover: hover) {
+  .c-editor-field__format-btn:hover {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+  }
 }
 
 .c-editor-field__format-btn.is-active {

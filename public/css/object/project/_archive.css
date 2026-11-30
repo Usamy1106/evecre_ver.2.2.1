@@ -784,8 +784,10 @@
   transition: opacity var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
 }
 
-.p-archive__entry-action:hover {
-  opacity: 1;
+@media (any-hover: hover) {
+  .p-archive__entry-action:hover {
+    opacity: 1;
+  }
 }
 
 .p-archive__entry-action:active {
@@ -837,8 +839,10 @@
   opacity: .5;
 }
 
-.p-archive--editing .c-editor-field__pick:hover {
-  opacity: .8;
+@media (any-hover: hover) {
+  .p-archive--editing .c-editor-field__pick:hover {
+    opacity: .8;
+  }
 }
 
 /* 書式のボタンも欄に重ねず、欄の下（画像・PDF のアイコンの左）に並べる */
@@ -965,8 +969,10 @@
   transition: border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
 }
 
-.p-archive__outcome-chip:hover {
-  border-color: var(--color-primary);
+@media (any-hover: hover) {
+  .p-archive__outcome-chip:hover {
+    border-color: var(--color-primary);
+  }
 }
 
 .p-archive__outcome-chip:active {
@@ -1154,7 +1160,9 @@
 }
 
 .p-archive__edit-input:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 /* 概要のように長文を書く欄 */
@@ -1204,9 +1212,11 @@
               color var(--duration-fast) var(--ease);
 }
 
-.p-archive__file-label:hover .p-archive__dropzone {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+@media (any-hover: hover) {
+  .p-archive__file-label:hover .p-archive__dropzone {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
 }
 
 .p-archive__dropzone-text {

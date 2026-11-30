@@ -175,7 +175,10 @@
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-heavy);
   color: var(--color-text-muted);
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .p-event-settings__motivation-pick:active {
@@ -447,7 +450,10 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-heavy);
   color: var(--color-text);
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .p-event-settings__phase:active {

@@ -69,7 +69,7 @@ export function renderProjectDetail(container) {
 
 function _renderEventList(list) {
   return `<div class="p-project-detail__events">` + list.map(p => `
-      <div data-event-card data-event-id="${p.id}"
+      <div data-event-card data-event-id="${p.id}" role="button" tabindex="0"
         onclick="window._app.setView('MAIN_BOARD', '${p.id}')"
         class="p-project-detail__event">
         <div class="p-project-detail__event-thumb">

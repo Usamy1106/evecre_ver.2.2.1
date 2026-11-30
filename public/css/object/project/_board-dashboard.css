@@ -156,8 +156,10 @@
   transition: border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
 }
 
-.p-board-dash__view:hover {
-  color: var(--color-text);
+@media (any-hover: hover) {
+  .p-board-dash__view:hover {
+    color: var(--color-text);
+  }
 }
 
 .p-board-dash__view.is-active {
@@ -381,8 +383,10 @@
   transition: background-color var(--duration-fast) var(--ease);
 }
 
-.p-board-dash__insight-link:hover {
-  background-color: var(--color-bg);
+@media (any-hover: hover) {
+  .p-board-dash__insight-link:hover {
+    background-color: var(--color-bg);
+  }
 }
 
 .p-board-dash__insight-link-body {

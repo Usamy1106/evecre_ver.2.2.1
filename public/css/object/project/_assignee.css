@@ -28,7 +28,8 @@
   font-size: 13px;
 }
 
-.p-assignee__trigger:focus {
+/* ★マウス・タッチで押したときだけ枠を出さない。キーボードで来たときは既定の枠を残す（ics.media 221208 の 11） */
+.p-assignee__trigger:focus:not(:focus-visible) {
   outline: none;
 }
 

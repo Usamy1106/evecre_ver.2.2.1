@@ -123,6 +123,8 @@
 }
 
 .p-mission-form__input:focus {
+  /* ★選んでいることは枠の色で見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  border-color: var(--color-primary);
   outline: none;
 }
 
@@ -137,7 +139,9 @@
 }
 
 .p-mission-form__textarea:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .p-mission-form__error {
@@ -162,7 +166,10 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-heavy);
   color: var(--color-text-muted);
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 /* 選ばれたラベルはそのタグの色で塗る（10% の淡い塗り＋同色の枠と文字）*/
@@ -199,6 +206,8 @@
 .p-mission-form__date {
   display: flex;
   align-items: center;
+  width: 100%;           /* ★<button>（2026-11-30 に div から変更）は中身の幅に縮むので、幅いっぱいに戻す */
+  text-align: left;
   margin-bottom: var(--space-2);
   gap: var(--space-2);
   cursor: pointer;
@@ -302,7 +311,9 @@
 }
 
 .p-mission-form__checklist-input:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .p-mission-form__checklist-remove {
