@@ -337,30 +337,11 @@
   height: 20px;
 }
 
-/* 私のミッション / 全てのミッション の切り替え */
+/* 私のやること / みんなのやること の切り替え。
+   ★見た目と動きは共通のセグメンテッドコントロール（component/_segmented.css。Components.Segmented）。
+     ここは置き方（下の余白）だけ */
 .p-main-board__view-toggle {
-  display: flex;
-  gap: var(--space-1);
   margin-bottom: var(--space-3);
-  padding: var(--space-1);
-  border-radius: var(--radius-md);
-  background-color: var(--button-secondary);
-}
-
-.p-main-board__view-button {
-  flex: 1;
-  padding-block: 6px;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-heavy);
-  color: var(--color-text-muted);
-  transition: all var(--duration-fast) var(--ease);
-}
-
-.p-main-board__view-button.is-active {
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-  color: var(--color-text);
 }
 
 /* 締切順のときだけ出る月の見出し（views/mainBoard.js の _withMonthHeadings）。

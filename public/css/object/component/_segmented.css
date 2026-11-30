@@ -3,6 +3,8 @@
    使用箇所: public/js/components.js（Components.Segmented）
      - タスクの作成・編集（基本設定 / 詳細設定）
      - 通知タブの絞り込み（未読 / すべて）… c-segmented--round
+     - メインボードの「私のやること / みんなのやること」（2026-11-29。置き方は _main-board.css の .p-main-board__view-toggle）
+     - アーカイブのプレビュー｜編集
 
    ★選ばれている側は**つまみ（__thumb）が滑って**示す。文字色だけで示さない。
    ★つまみは絶対配置で、幅は「1 ÷ 個数」。位置は --seg-index（0 始まり）。
