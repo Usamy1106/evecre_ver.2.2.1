@@ -12,6 +12,7 @@
 //   3分操作が無ければ外部サイトの Top（<publicSiteUrl>/?kiosk=1）へ戻る。ログイン・新規登録の導線とコメントの入力欄を出さない
 
 import { state } from '../state.js';
+import { staggerClass } from '../motion.js';
 import { api } from '../api.js';
 import { logEvent } from '../logger.js';
 import { Components } from '../components.js';
@@ -397,7 +398,7 @@ function _listHtml() {
     </div>` : ''}
     ${count ? `<p class="p-explore__count" aria-live="polite">${_esc(count)}</p>` : ''}
     ${shown.length
-      ? `<ul class="p-explore__grid">${shown.map(_cardHtml).join('')}</ul>`
+      ? `<ul class="p-explore__grid${staggerClass('explore-cards', `${S.filterStatus}|${S.filterType}`)}">${shown.map(_cardHtml).join('')}</ul>`
       : `<p class="p-explore__message">${S.list.length ? '該当するイベントはありません。' : 'まだ公開されているイベントはありません。'}</p>`}`;
 }
 

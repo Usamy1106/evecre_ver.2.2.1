@@ -180,3 +180,38 @@
   0%   { transform: scale(.3); opacity: .9; }
   100% { transform: scale(2.4); opacity: 0; }
 }
+
+/* ===== インタラクション・アニメーション（2026-11-30。JS は public/js/motion.js）===== */
+
+/* シェイク：入力を間違えたときの合図。左右に 6px から小さくなりながら3往復（0.4秒）。
+   使用: utility/_transition.css（.u-shake）・component/_field.css（.c-input.is-error）・component/_otp-input.css */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  15%      { transform: translateX(-6px); }
+  30%      { transform: translateX(6px); }
+  45%      { transform: translateX(-4px); }
+  60%      { transform: translateX(4px); }
+  75%      { transform: translateX(-2px); }
+  90%      { transform: translateX(2px); }
+}
+
+/* ローディングボタンのチェック：少しだけ行き過ぎて止まる（0.3秒）。使用: component/_spinner.css（.c-spinner__check）
+   ★チェックの形は枠線2本を -45度に倒して作っているので、回転を keyframes の中でも保つ */
+@keyframes checkPop {
+  0%   { transform: rotate(-45deg) scale(0); opacity: 0; }
+  60%  { transform: rotate(-45deg) scale(1.25); opacity: 1; }
+  100% { transform: rotate(-45deg) scale(1); opacity: 1; }
+}
+
+/* スタッガー：一覧の行が下から 8px・ふわっと出る（0.25秒）。使用: utility/_transition.css（.u-stagger）*/
+@keyframes staggerIn {
+  from { transform: translateY(8px); opacity: 0; }
+  to   { transform: translateY(0);   opacity: 1; }
+}
+
+/* 長押しのメニュー：指の近くから開く（0.18秒・少し弾む）。使用: component/_context-menu.css（.c-context-menu--pop）*/
+@keyframes menuPop {
+  0%   { transform: scale(.9); opacity: 0; }
+  70%  { transform: scale(1.02); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}

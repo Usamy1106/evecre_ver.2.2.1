@@ -79,7 +79,7 @@ function _render(overlay, ctx) {
 function _renderInput(ctx) {
   return `
     <input id="jbc-input" type="text" placeholder="https://evecre..."
-      class="c-input p-invite__code-input"
+      class="c-input p-invite__code-input${ctx.error ? ' is-error' : ''}"
       value="${_esc(ctx.input)}"
       autocomplete="off" autocapitalize="off" spellcheck="false"
       ${ctx.sending ? 'disabled' : ''}>

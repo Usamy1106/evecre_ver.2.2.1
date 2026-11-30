@@ -58,7 +58,9 @@
   /* 体が枠からはみ出すぶん、下の一覧と衝突しないよう空ける */
   margin-bottom: var(--space-2);
   /* パネルを上げてキャラが消えたとき、空いた場所を一覧へ返す動き（下記 is-expanded）。
-     ★transition が無いと一覧がガクッと飛ぶ。 */
+     ★transition が無いと一覧がガクッと飛ぶ。
+     ★余白（レイアウト）を動かしているのは意図どおり（2026-11-30 に確認）。空いた場所そのものを一覧へ返すので
+       transform では代わりにならない。動くのはパネルの開閉のときだけ */
   transition: margin-bottom .28s ease;
   pointer-events: none;
 }

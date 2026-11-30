@@ -114,6 +114,50 @@ const allCss = [...entry.matchAll(/@import url\("\.\/([^"]+)"\)/g)]
 const kf = [...strip(allCss).matchAll(/@keyframes\s+([A-Za-z0-9_-]+)/g)].map(m => m[1]);
 const dupKf = kf.filter((v, i) => kf.indexOf(v) !== i);
 ok('CSS 内で重複なし', dupKf.length === 0, dupKf.join(' '));
+
+// ★操作まわりの作法（ics.media「リンク/ボタン/フォームをより良くするHTML・CSS」221208）。2026-11-30 に直したものを戻さない
+section('[A-4] 操作の作法（ics.media 221208）');
+{
+  const css = strip(allCss);
+  // 10. :hover はマウスなどホバーできる端末だけ（タッチで押したあと色が残るため）
+  //   ★波かっこを数えて、:hover を含むルールが @media (any-hover: hover) の中にあるかを見る
+  const bare = [];
+  const stack = [];
+  let sel = '';
+  for (let i = 0; i < css.length; i++) {
+    const c = css[i];
+    if (c === '{') { stack.push(sel.trim()); sel = ''; continue; }
+    if (c === '}') { stack.pop(); sel = ''; continue; }
+    if (c === ';') { sel = ''; continue; }
+    sel += c;
+    if (sel.endsWith(':hover')) {
+      const inHoverMedia = stack.some(x => /^@media[^{]*any-hover:\s*hover/.test(x));
+      if (!inHoverMedia) bare.push(sel.trim().split('\n').pop().slice(0, 60));
+    }
+  }
+  ok('★:hover はすべて @media (any-hover: hover) の中（タッチ端末で色が残らない）', bare.length === 0, bare.slice(0, 4).join(' / '));
+  // 13. transition: all にしない（幅や余白まで動く）
+  const allTr = (css.match(/transition:\s*all\b/g) || []).length;
+  ok('★transition: all を使っていない', allTr === 0, `${allTr}件`);
+  // 11. outline を消すだけにしない（枠の色を変える／キーボードのときは残す、のどちらか）
+  const badOutline = [...css.matchAll(/([^{}]+)\{([^{}]*outline:\s*(?:none|0)\b[^{}]*)\}/g)]
+    .filter(m => !/border-color|box-shadow/.test(m[2]) && !/:not\(:focus-visible\)/.test(m[1]))
+    .map(m => m[1].trim().slice(0, 60));
+  ok('★outline を消すときは代わりの印を出す（枠の色・影、または :focus-visible では残す）', badOutline.length === 0, badOutline.join(' / '));
+}
+{
+  // 1. div などに onclick を付けるときは role="button" と tabindex（Enter / Space は main.js がまとめて拾う）
+  const bad = [];
+  for (const f of JS_ALL) {
+    const src = R(f);
+    for (const m of src.matchAll(/<(div|span|li|img|p|section|article|label)\b[^>]*?onclick=[^>]*>/gs)) {
+      if (!/role="button"/.test(m[0]) || !/tabindex="0"/.test(m[0])) bad.push(`${path.basename(f)}:${src.slice(0, m.index).split('\n').length}`);
+    }
+  }
+  ok('★onclick を付けた div などは role="button" と tabindex="0" を持つ（キーボードで押せる）', bad.length === 0, bad.slice(0, 6).join(' '));
+  ok('★role="button" を Enter / Space で押す配線が main.js にある',
+    /matches\('\[role="button"\]\[onclick\]'\)/.test(R('public/js/main.js')));
+}
 ok('slideUp と sheetRise を取り違えていない',
   /@keyframes sheetRise[\s\S]{0,80}translateY\(100%\)/.test(allCss) &&
   /@keyframes slideUp[\s\S]{0,80}translateY\(12px\)/.test(allCss));

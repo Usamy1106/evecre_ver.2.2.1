@@ -212,6 +212,9 @@
 
   /* --- 影 ----------------------------------------------------------------- */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, .05);
+  /* ホバーで地の色を少し暗くする重ね（box-shadow inset で使う。2026-11-30）。塗りのボタン用と、白・灰色のボタン用 */
+  --hover-darken: rgba(0, 0, 0, .08);
+  --hover-darken-soft: rgba(0, 0, 0, .04);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, .08);
   --shadow-lg: 0 8px 30px rgba(0, 0, 0, .12);
   /* Tailwind の shadow-xl。浮いたメニューで使う */
@@ -820,6 +823,41 @@ body {
   100% { transform: scale(2.4); opacity: 0; }
 }
 
+/* ===== インタラクション・アニメーション（2026-11-30。JS は public/js/motion.js）===== */
+
+/* シェイク：入力を間違えたときの合図。左右に 6px から小さくなりながら3往復（0.4秒）。
+   使用: utility/_transition.css（.u-shake）・component/_field.css（.c-input.is-error）・component/_otp-input.css */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  15%      { transform: translateX(-6px); }
+  30%      { transform: translateX(6px); }
+  45%      { transform: translateX(-4px); }
+  60%      { transform: translateX(4px); }
+  75%      { transform: translateX(-2px); }
+  90%      { transform: translateX(2px); }
+}
+
+/* ローディングボタンのチェック：少しだけ行き過ぎて止まる（0.3秒）。使用: component/_spinner.css（.c-spinner__check）
+   ★チェックの形は枠線2本を -45度に倒して作っているので、回転を keyframes の中でも保つ */
+@keyframes checkPop {
+  0%   { transform: rotate(-45deg) scale(0); opacity: 0; }
+  60%  { transform: rotate(-45deg) scale(1.25); opacity: 1; }
+  100% { transform: rotate(-45deg) scale(1); opacity: 1; }
+}
+
+/* スタッガー：一覧の行が下から 8px・ふわっと出る（0.25秒）。使用: utility/_transition.css（.u-stagger）*/
+@keyframes staggerIn {
+  from { transform: translateY(8px); opacity: 0; }
+  to   { transform: translateY(0);   opacity: 1; }
+}
+
+/* 長押しのメニュー：指の近くから開く（0.18秒・少し弾む）。使用: component/_context-menu.css（.c-context-menu--pop）*/
+@keyframes menuPop {
+  0%   { transform: scale(.9); opacity: 0; }
+  70%  { transform: scale(1.02); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
 /* ===== foundation/_typography.css ===== */
 /* ==========================================================================
    Foundation / typography — タイプスケール
@@ -1057,6 +1095,23 @@ body {
 
 .l-header__action:active {
   transform: scale(.95);
+}
+
+/* ★ホバー（2026-11-30）：影を深くするだけ（マウスなどの端末だけ。大きさは変えない）。
+   プラットフォームの入口は影を持たない形なので、地の色を少しだけ付ける */
+.l-header__action {
+  transition-property: transform, box-shadow, background-color;
+}
+
+@media (any-hover: hover) {
+  .l-header__action:hover {
+    box-shadow: var(--shadow-md);
+  }
+
+  .l-header__action--platform:hover {
+    box-shadow: none;
+    background-color: var(--hover-darken-soft);
+  }
 }
 
 /* ボタンの文字。★スマホではアイコンだけ（2つ並べると約240px を占め、ユーザー名の居場所が無くなる）。
@@ -1378,6 +1433,17 @@ body {
   transform: scale(.95);
 }
 
+/* ★ホバー（2026-11-30）：影を深くするだけ（マウスなどの端末だけ。大きさは変えない） */
+.l-rail__item {
+  transition-property: transform, box-shadow;
+}
+
+@media (any-hover: hover) {
+  .l-rail__item:hover {
+    box-shadow: var(--shadow-md);
+  }
+}
+
 /* ホームは階層が1つ上なので、下のタブ（メインボード〜）と少し離す。量は --rail-home-gap（_variables.css）*/
 .l-rail__item--home {
   margin-bottom: var(--rail-home-gap);
@@ -1527,6 +1593,29 @@ body {
   transition: opacity .2s;
 }
 
+/* ★ホバー（2026-11-30）：押せることを示す。マウスなどホバーできる端末だけ（タッチで色が残らないように）。
+   ★ボタン自体は拡大・移動しない（境目で震える。ics.media 221208 の 14）。色を少し濃くして影を付けるだけ。
+   ★塗りの色はボタンごとに違うので、内側の影（inset）で一律に暗くする（色のトークンを増やさない） */
+.c-button {
+  transition-property: opacity, background-color, box-shadow;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
+}
+
+@media (any-hover: hover) {
+  .c-button--primary:hover:not(:disabled),
+  .c-button--danger:hover:not(:disabled),
+  .c-button--warning:hover:not(:disabled),
+  .c-button--success:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 999px var(--hover-darken), var(--shadow-md);
+  }
+
+  .c-button--secondary:hover:not(:disabled),
+  .c-button--muted:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 999px var(--hover-darken-soft);
+  }
+}
+
 .c-button--primary:disabled {
   opacity: .5;
 }
@@ -1605,7 +1694,9 @@ body {
 }
 
 .c-input--block:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 /* --- ワンタイムコードの入力欄 --------------------------------------------
@@ -1965,8 +2056,10 @@ body {
   transition: opacity var(--duration-fast) var(--ease);
 }
 
-.c-icon-button:hover {
-  opacity: 1;
+@media (any-hover: hover) {
+  .c-icon-button:hover {
+    opacity: 1;
+  }
 }
 
 .c-icon-button__image {
@@ -2033,7 +2126,10 @@ body {
   height: 6px;
   border-radius: var(--radius-full);
   background-color: var(--color-border);
-  transition: all var(--duration-slow) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-slow);
+  transition-timing-function: var(--ease);
 }
 
 /* 通過済み：色は付くが伸びない */
@@ -3151,11 +3247,22 @@ body {
 }
 
 .c-input:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .c-input.is-error {
   box-shadow: 0 0 0 2px var(--color-danger);
+  /* ★エラーで描かれたときに1回だけ横に震える（2026-11-30）。どの画面も間違えたら is-error を付けて描き直すので、
+     ここに書くだけで ログイン・アカウント作成・招待コード・設定 に効く。打ち直すとエラーは外れる */
+  animation: shake .4s var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-input.is-error {
+    animation: none;
+  }
 }
 
 /* ===== object/component/_spinner.css ===== */
@@ -3214,6 +3321,32 @@ body {
   gap: var(--space-2);
 }
 
+/* 文字の色でくるくるを描く（ボタンの地の色を問わず見える。ローディングボタン用。2026-11-30）*/
+.c-spinner--current {
+  border-color: currentColor;
+  border-top-color: transparent;
+}
+
+/* ローディングボタンの「できた」のチェック（2026-11-30。くるくると同じ 16px の場所に出る）。
+   ★枠線2本を倒して描く（素材を足さない）。色は文字の色（白いボタンでも塗りのボタンでも合う）。
+   使用: public/js/motion.js の showButtonDone */
+.c-spinner__check {
+  flex-shrink: 0;
+  width: 14px;
+  height: 8px;
+  margin-bottom: 3px;
+  border-bottom: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  transform: rotate(-45deg);
+  animation: checkPop .3s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-spinner__check {
+    animation: none;
+  }
+}
+
 /* ===== object/component/_segmented.css ===== */
 /* ==========================================================================
    Object / Component / segmented — セグメンテッドコントロール
@@ -3222,6 +3355,8 @@ body {
      - 通知タブの絞り込み（未読 / すべて）… c-segmented--round
      - メインボードの「私のやること / みんなのやること」（2026-11-29。置き方は _main-board.css の .p-main-board__view-toggle）
      - アーカイブのプレビュー｜編集
+     - メンバー情報の「ユーザー別 / 質問別」（2026-11-30。置き方は _answers.css の .p-answers__tabs）
+     - タスクの実施期間の「カレンダー / ガント」… c-segmented--compact（2026-11-30。置き方は _date-picker.css）
 
    ★選ばれている側は**つまみ（__thumb）が滑って**示す。文字色だけで示さない。
    ★つまみは絶対配置で、幅は「1 ÷ 個数」。位置は --seg-index（0 始まり）。
@@ -3406,6 +3541,19 @@ body {
 /* 入力欄は c-input。上の行との間隔だけここで足す */
 .c-settings-card__input {
   margin-top: var(--space-2);
+}
+
+/* 入力欄の見出し（メール・パスワードの変更）。★placeholder をラベルの代わりにしない（ics.media 221208 の 6）。2026-11-30 */
+.c-settings-card__input-label {
+  display: block;
+  margin-top: var(--space-3);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-heavy);
+  color: var(--color-text-muted);
+}
+
+.c-settings-card__input-label + .c-settings-card__input {
+  margin-top: var(--space-1);
 }
 
 /* ［キャンセル］［保存］を横に並べる */
@@ -3637,6 +3785,17 @@ body {
   box-shadow: 0 0 0 2px var(--color-danger);
 }
 
+/* コードが違ったとき、マスの並びごと1回だけ横に震える（2026-11-30）*/
+.c-otp__boxes:has(.c-otp__box.is-error) {
+  animation: shake .4s var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-otp__boxes:has(.c-otp__box.is-error) {
+    animation: none;
+  }
+}
+
 .c-otp__input {
   position: absolute;
   inset: 0;
@@ -3782,7 +3941,10 @@ body {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-heavy);
   color: var(--color-text-muted);
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .c-skill-tag:active {
@@ -4029,8 +4191,10 @@ body {
   color: var(--color-text);
 }
 
-.c-action-sheet__item:hover {
-  background-color: var(--color-bg);
+@media (any-hover: hover) {
+  .c-action-sheet__item:hover {
+    background-color: var(--color-bg);
+  }
 }
 
 /* ★取り消せない操作（削除・脱退）。色だけに頼らず文言でも示すこと */
@@ -4038,8 +4202,10 @@ body {
   color: var(--color-danger);
 }
 
-.c-action-sheet__item--danger:hover {
-  background-color: var(--color-danger-pale);
+@media (any-hover: hover) {
+  .c-action-sheet__item--danger:hover {
+    background-color: var(--color-danger-pale);
+  }
 }
 
 /* 何かを新しく作る項目（「新規プロジェクトを作成」）*/
@@ -4053,8 +4219,10 @@ body {
   color: var(--color-primary);
 }
 
-.c-action-sheet__item.is-current:hover {
-  background-color: var(--color-primary-pale2);
+@media (any-hover: hover) {
+  .c-action-sheet__item.is-current:hover {
+    background-color: var(--color-primary-pale2);
+  }
 }
 
 /* 行の右端に添える印（「追加済み」）*/
@@ -4253,8 +4421,10 @@ body {
   transition: opacity var(--duration-fast) var(--ease);
 }
 
-.c-file-card__action:hover {
-  opacity: .8;
+@media (any-hover: hover) {
+  .c-file-card__action:hover {
+    opacity: .8;
+  }
 }
 
 .c-file-card__action--primary {
@@ -4311,6 +4481,8 @@ body {
 }
 
 .c-editor:focus {
+  /* ★選んでいることは枠の色で見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  border-color: var(--color-primary);
   outline: none;
 }
 
@@ -4373,8 +4545,10 @@ body {
   transition: opacity var(--duration-fast) var(--ease);
 }
 
-.c-editor__embed-remove:hover {
-  opacity: 1;
+@media (any-hover: hover) {
+  .c-editor__embed-remove:hover {
+    opacity: 1;
+  }
 }
 
 /* 文章の途中に置いた PDF（1ページ目の絵＋名前）。塊としては画像と同じ扱い */
@@ -4507,8 +4681,10 @@ body {
   transition: opacity var(--duration-fast) var(--ease);
 }
 
-.c-editor-field__pick:hover {
-  opacity: .7;
+@media (any-hover: hover) {
+  .c-editor-field__pick:hover {
+    opacity: .7;
+  }
 }
 
 
@@ -4536,9 +4712,11 @@ body {
   transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
 }
 
-.c-editor-field__format-btn:hover {
-  background-color: var(--color-bg);
-  color: var(--color-text);
+@media (any-hover: hover) {
+  .c-editor-field__format-btn:hover {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+  }
 }
 
 .c-editor-field__format-btn.is-active {
@@ -4774,6 +4952,18 @@ body {
   box-shadow: var(--shadow-lg);
 }
 
+/* 長押しで開いたとき：指の近くから少し弾んで開く（2026-11-30）。開く起点は JS が --menu-origin で渡す */
+.c-context-menu--pop {
+  transform-origin: var(--menu-origin, top left);
+  animation: menuPop .18s var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-context-menu--pop {
+    animation: none;
+  }
+}
+
 .c-context-menu__item {
   display: block;
   width: 100%;
@@ -4840,8 +5030,10 @@ body {
   border-bottom-color: var(--color-bg);
 }
 
-.c-context-menu--dropdown .c-context-menu__item:hover {
-  background-color: var(--color-bg);
+@media (any-hover: hover) {
+  .c-context-menu--dropdown .c-context-menu__item:hover {
+    background-color: var(--color-bg);
+  }
 }
 
 /* いま選ばれている並び順の印 */
@@ -5463,8 +5655,10 @@ body {
   transition: opacity var(--duration-fast) var(--ease);
 }
 
-.p-main-board__proposal-help:hover {
-  opacity: 1;
+@media (any-hover: hover) {
+  .p-main-board__proposal-help:hover {
+    opacity: 1;
+  }
 }
 
 .p-main-board__proposal-help-icon {
@@ -5610,8 +5804,10 @@ body {
   transition: opacity var(--duration-fast) var(--ease);
 }
 
-.p-main-board__mission-action:hover {
-  opacity: 1;
+@media (any-hover: hover) {
+  .p-main-board__mission-action:hover {
+    opacity: 1;
+  }
 }
 
 /* 締め切り。超過・当日は赤にするが「N日超過」と日数も併記するので
@@ -6910,8 +7106,10 @@ body {
   transition: opacity var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
 }
 
-.p-archive__entry-action:hover {
-  opacity: 1;
+@media (any-hover: hover) {
+  .p-archive__entry-action:hover {
+    opacity: 1;
+  }
 }
 
 .p-archive__entry-action:active {
@@ -6963,8 +7161,10 @@ body {
   opacity: .5;
 }
 
-.p-archive--editing .c-editor-field__pick:hover {
-  opacity: .8;
+@media (any-hover: hover) {
+  .p-archive--editing .c-editor-field__pick:hover {
+    opacity: .8;
+  }
 }
 
 /* 書式のボタンも欄に重ねず、欄の下（画像・PDF のアイコンの左）に並べる */
@@ -7091,8 +7291,10 @@ body {
   transition: border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
 }
 
-.p-archive__outcome-chip:hover {
-  border-color: var(--color-primary);
+@media (any-hover: hover) {
+  .p-archive__outcome-chip:hover {
+    border-color: var(--color-primary);
+  }
 }
 
 .p-archive__outcome-chip:active {
@@ -7280,7 +7482,9 @@ body {
 }
 
 .p-archive__edit-input:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 /* 概要のように長文を書く欄 */
@@ -7330,9 +7534,11 @@ body {
               color var(--duration-fast) var(--ease);
 }
 
-.p-archive__file-label:hover .p-archive__dropzone {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+@media (any-hover: hover) {
+  .p-archive__file-label:hover .p-archive__dropzone {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
 }
 
 .p-archive__dropzone-text {
@@ -7580,6 +7786,12 @@ body {
 
 .p-notification__section {
   padding: var(--space-6) var(--space-6) 0;
+}
+
+/* 通知の日付のまとまりを包む入れ物（2026-11-30。スタッガーで順に出すため。views/mainBoard.js）。
+   ★レイアウト上は無いものとして扱う（中のまとまりが今までどおり section の直下に並ぶ） */
+.p-notification__groups {
+  display: contents;
 }
 
 .p-notification__section--grow {
@@ -8347,7 +8559,10 @@ body {
   border: 2px solid var(--bg-textbox);
   border-radius: var(--radius-lg);
   background-color: var(--color-surface);
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .p-signup__preset.is-selected {
@@ -8431,7 +8646,10 @@ body {
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-heavy);
   color: var(--color-text);
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .p-signup__choice.is-selected {
@@ -8468,7 +8686,10 @@ body {
   border: 2px solid var(--bg-textbox);
   border-radius: var(--radius-xl);
   background-color: var(--color-surface);
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .p-signup__quiz-option.is-selected {
@@ -9863,7 +10084,10 @@ border: 2px solid var(--bg-textbox);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-heavy);
   color: var(--color-text-muted);
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .p-schedule__switch-button.is-active {
@@ -10589,7 +10813,10 @@ border: 2px solid var(--bg-textbox);
   font-size: 14px;
   font-weight: var(--font-weight-heavy);
   color: var(--color-text);
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -10692,25 +10919,8 @@ border: 2px solid var(--bg-textbox);
 /* --- タスクの実施期間：カレンダー｜ガントの切り替え（2026-09-30）----------------------
    使用箇所: modals/calendar.js（target 'mission'）。ガントの中身は schedulePanel.js の ganttPickerHtml */
 .p-date-picker__views {
-  display: flex;
-  gap: var(--space-2);
+  /* ★見た目と動きは共通のセグメンテッドコントロール（小さい形 c-segmented--compact）。ここは置き方だけ（2026-11-30） */
   margin-bottom: var(--space-3);
-}
-
-.p-date-picker__view {
-  flex: 1;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-heavy);
-}
-
-.p-date-picker__view.is-active {
-  border-color: var(--color-primary);
-  background-color: var(--color-primary-pale);
-  color: var(--color-primary);
 }
 
 /* ガントの入れ物。シートの残りの高さに収め、中（#gantt-body）が縦横にスクロールする */
@@ -11287,7 +11497,10 @@ border: 2px solid var(--bg-textbox);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-heavy);
   color: var(--color-text-muted);
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .p-event-settings__motivation-pick:active {
@@ -11559,7 +11772,10 @@ border: 2px solid var(--bg-textbox);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-heavy);
   color: var(--color-text);
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .p-event-settings__phase:active {
@@ -11746,6 +11962,8 @@ border: 2px solid var(--bg-textbox);
 }
 
 .p-mission-form__input:focus {
+  /* ★選んでいることは枠の色で見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  border-color: var(--color-primary);
   outline: none;
 }
 
@@ -11760,7 +11978,9 @@ border: 2px solid var(--bg-textbox);
 }
 
 .p-mission-form__textarea:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .p-mission-form__error {
@@ -11785,7 +12005,10 @@ border: 2px solid var(--bg-textbox);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-heavy);
   color: var(--color-text-muted);
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 /* 選ばれたラベルはそのタグの色で塗る（10% の淡い塗り＋同色の枠と文字）*/
@@ -11822,6 +12045,8 @@ border: 2px solid var(--bg-textbox);
 .p-mission-form__date {
   display: flex;
   align-items: center;
+  width: 100%;           /* ★<button>（2026-11-30 に div から変更）は中身の幅に縮むので、幅いっぱいに戻す */
+  text-align: left;
   margin-bottom: var(--space-2);
   gap: var(--space-2);
   cursor: pointer;
@@ -11925,7 +12150,9 @@ border: 2px solid var(--bg-textbox);
 }
 
 .p-mission-form__checklist-input:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .p-mission-form__checklist-remove {
@@ -12186,7 +12413,8 @@ border: 2px solid var(--bg-textbox);
   font-size: 13px;
 }
 
-.p-assignee__trigger:focus {
+/* ★マウス・タッチで押したときだけ枠を出さない。キーボードで来たときは既定の枠を残す（ics.media 221208 の 11） */
+.p-assignee__trigger:focus:not(:focus-visible) {
   outline: none;
 }
 
@@ -12619,7 +12847,9 @@ border: 2px solid var(--bg-textbox);
 }
 
 .p-tag-creator__input:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .p-tag-creator__grid {
@@ -12637,7 +12867,10 @@ border: 2px solid var(--bg-textbox);
   justify-content: center;
   border-radius: var(--radius-full);
   background-color: var(--swatch);
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .p-tag-creator__swatch:active {
@@ -12773,7 +13006,9 @@ border: 2px solid var(--bg-textbox);
 }
 
 .p-member-manage__role-input:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .p-member-manage__role-check-row {
@@ -12975,8 +13210,10 @@ border: 2px solid var(--bg-textbox);
   text-decoration: none;
 }
 
-.p-app-shell__user-item:hover {
-  background-color: var(--color-bg);
+@media (any-hover: hover) {
+  .p-app-shell__user-item:hover {
+    background-color: var(--color-bg);
+  }
 }
 
 /* 2つ目以降は仕切り線を引く */
@@ -12988,8 +13225,10 @@ border: 2px solid var(--bg-textbox);
   color: var(--color-danger);
 }
 
-.p-app-shell__user-item--danger:hover {
-  background-color: var(--color-danger-pale);
+@media (any-hover: hover) {
+  .p-app-shell__user-item--danger:hover {
+    background-color: var(--color-danger-pale);
+  }
 }
 
 /* 続けて入力欄が並ぶときの下余白（c-modal__field より詰める）*/
@@ -13822,7 +14061,9 @@ border: 2px solid var(--bg-textbox);
 }
 
 .p-mission-detail__composer-input:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .p-mission-detail__send {
@@ -14918,8 +15159,10 @@ border: 2px solid var(--bg-textbox);
   align-items: center;
 }
 
-.p-purpose:not(.p-purpose--empty) .p-purpose__main:hover:not(:disabled) {
-  background-color: var(--color-warning-pale);
+@media (any-hover: hover) {
+  .p-purpose:not(.p-purpose--empty) .p-purpose__main:hover:not(:disabled) {
+    background-color: var(--color-warning-pale);
+  }
 }
 
 .p-purpose__body {
@@ -16874,7 +17117,10 @@ border: 2px solid var(--bg-textbox);
   border-radius: var(--radius-lg);
   background-color: var(--color-surface);
   text-align: left;
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .p-create-event__choice:active {
@@ -17126,7 +17372,10 @@ border: 2px solid var(--bg-textbox);
   border-radius: var(--radius-lg);
   background-color: var(--color-surface);
   text-align: left;
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .p-create-event__card:active {
@@ -17192,7 +17441,9 @@ border: 2px solid var(--bg-textbox);
 }
 
 .p-create-event__card-input:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .p-create-event__card-input::placeholder {
@@ -18961,7 +19212,9 @@ border: 2px solid var(--bg-textbox);
   /* 体が枠からはみ出すぶん、下の一覧と衝突しないよう空ける */
   margin-bottom: var(--space-2);
   /* パネルを上げてキャラが消えたとき、空いた場所を一覧へ返す動き（下記 is-expanded）。
-     ★transition が無いと一覧がガクッと飛ぶ。 */
+     ★transition が無いと一覧がガクッと飛ぶ。
+     ★余白（レイアウト）を動かしているのは意図どおり（2026-11-30 に確認）。空いた場所そのものを一覧へ返すので
+       transform では代わりにならない。動くのはパネルの開閉のときだけ */
   transition: margin-bottom .28s ease;
   pointer-events: none;
 }
@@ -19617,28 +19870,8 @@ border: 2px solid var(--bg-textbox);
 /* --- 表示の切り替え -------------------------------------------------------- */
 
 .p-answers__tabs {
-  display: flex;
-  gap: var(--space-1);
+  /* ★見た目と動きは共通のセグメンテッドコントロール（component/_segmented.css）。ここは置き方（下の余白）だけ（2026-11-30） */
   margin-bottom: var(--space-4);
-  padding: var(--space-1);
-  border-radius: var(--radius-md);
-  background-color: var(--button-secondary);
-}
-
-.p-answers__tab {
-  flex: 1;
-  padding-block: 6px;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-heavy);
-  color: var(--color-text-muted);
-  transition: all var(--duration-fast) var(--ease);
-}
-
-.p-answers__tab.is-active {
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-sm);
 }
 
 /* --- ユーザー別 ------------------------------------------------------------ */
@@ -19942,7 +20175,8 @@ border: 2px solid var(--bg-textbox);
   height: 100%;
   border-radius: var(--radius-full);
   background-color: var(--bar-color, var(--color-primary));
-  transition: width var(--duration-slow) var(--ease);
+  /* ★幅の transition は外した（2026-11-30）。幅はレイアウトに響く（ics.media 221208 の 13）うえ、
+     画面は innerHTML で作り直すので一度も動いていなかった */
 }
 
 .p-stats__bar-value {
@@ -20120,8 +20354,10 @@ border: 2px solid var(--bg-textbox);
   transition: border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
 }
 
-.p-board-dash__view:hover {
-  color: var(--color-text);
+@media (any-hover: hover) {
+  .p-board-dash__view:hover {
+    color: var(--color-text);
+  }
 }
 
 .p-board-dash__view.is-active {
@@ -20345,8 +20581,10 @@ border: 2px solid var(--bg-textbox);
   transition: background-color var(--duration-fast) var(--ease);
 }
 
-.p-board-dash__insight-link:hover {
-  background-color: var(--color-bg);
+@media (any-hover: hover) {
+  .p-board-dash__insight-link:hover {
+    background-color: var(--color-bg);
+  }
 }
 
 .p-board-dash__insight-link-body {
@@ -20519,6 +20757,69 @@ border: 2px solid var(--bg-textbox);
      勝敗は記述順で決まる。前に書くと退場しない）。 */
 .u-animate-shrink-up {
   animation: shrinkUpOut var(--duration-normal) ease-in forwards;
+}
+
+/* ===== インタラクション・アニメーション（2026-11-30。JS は public/js/motion.js）=====
+   ★動かすのは transform と opacity だけ。★「視差効果を減らす」では動かさない（下の @media） */
+
+/* シェイク：JS の shake(el) が付け外しする（描き直さない場面用。入力欄は is-error で CSS が揺らす） */
+.u-shake {
+  animation: shake .4s var(--ease);
+}
+
+/* スタッガー：一覧の入れ物に付ける。子が 0.04秒ずつずれて出る。9件目以降は8件目と一緒に出す
+   ★付けるのは「その一覧を開いたとき」だけ（motion.js の staggerClass が判定）。描き直しのたびに付けないこと */
+.u-stagger > * {
+  --stagger-i: 8;
+  /* ★backwards（終わったら何も残さない）。both にすると最後の transform が残り、長押しの縮む・浮く動きを上書きする */
+  animation: staggerIn var(--duration-normal) ease-out backwards;
+  animation-delay: calc(var(--stagger-i) * 40ms);
+}
+
+.u-stagger > :nth-child(1) { --stagger-i: 0; }
+.u-stagger > :nth-child(2) { --stagger-i: 1; }
+.u-stagger > :nth-child(3) { --stagger-i: 2; }
+.u-stagger > :nth-child(4) { --stagger-i: 3; }
+.u-stagger > :nth-child(5) { --stagger-i: 4; }
+.u-stagger > :nth-child(6) { --stagger-i: 5; }
+.u-stagger > :nth-child(7) { --stagger-i: 6; }
+.u-stagger > :nth-child(8) { --stagger-i: 7; }
+
+/* 長押し：押している間に 0.5秒かけて 97% まで縮み（成立までの合図）、成立したら 103% に浮いて影が付く。
+   メニューを閉じたら 0.15秒で戻る。JS は motion.js の pressStart / pressCancel / liftUntilClosed */
+.u-press-lift {
+  position: relative;
+  transition: transform var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease);
+}
+
+.u-press-lift.is-pressing {
+  transform: scale(.97);
+  /* ★長押しの成立（500ms。modals/eventActions.js・views/missionDetail.js）に合わせて縮み切る */
+  transition-duration: .5s;
+  transition-timing-function: linear;
+}
+
+.u-press-lift.is-lifted {
+  z-index: 1;
+  transform: scale(1.03);
+  box-shadow: var(--shadow-lg);
+  /* ★ばねのように少しだけ行き過ぎる */
+  transition-duration: var(--duration-quick);
+  transition-timing-function: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u-shake,
+  .u-stagger > * {
+    animation: none;
+  }
+
+  .u-press-lift,
+  .u-press-lift.is-pressing,
+  .u-press-lift.is-lifted {
+    transform: none;
+    transition: none;
+  }
 }
 
 /* ===== object/utility/_display.css ===== */

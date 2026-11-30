@@ -140,7 +140,10 @@
   border-radius: var(--radius-lg);
   background-color: var(--color-surface);
   text-align: left;
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .p-create-event__choice:active {
@@ -392,7 +395,10 @@
   border-radius: var(--radius-lg);
   background-color: var(--color-surface);
   text-align: left;
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .p-create-event__card:active {
@@ -458,7 +464,9 @@
 }
 
 .p-create-event__card-input:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .p-create-event__card-input::placeholder {

@@ -25,7 +25,9 @@
 }
 
 .c-input--block:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 /* --- ワンタイムコードの入力欄 --------------------------------------------

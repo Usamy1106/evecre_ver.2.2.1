@@ -11,6 +11,7 @@
 import { state } from '../state.js';
 import { api } from '../api.js';
 import { logEvent } from '../logger.js';
+import { setButtonBusy, showButtonDone, resetButton } from '../motion.js';
 // ★外に出る姿の描き方は公開ページ（/explore）と共通（views/publicArchive.js）。ここに書き写さないこと
 import { publicArchiveHtml } from '../views/publicArchive.js';
 
@@ -104,15 +105,15 @@ export async function openPublishConfirm({ mode = 'publish' } = {}) {
   foot.querySelector('[data-pc-cancel]').addEventListener('click', () => _close(overlay, 'cancel'));
   go.addEventListener('click', async () => {
     if (go.disabled) return;
-    go.disabled = true;
-    go.textContent = '公開しています…';
+    // ★ローディングボタン（2026-11-30。motion.js）：くるくる → チェック → 閉じる／失敗は元に戻って震える
+    setButtonBusy(go, '公開しています…');
     const res = await api.publishEvent(p.id, boxes.map(x => x.checked));
     if (!res?.ok) {
-      go.disabled = false;
-      go.textContent = '公開する';
+      resetButton(go, { shake: true });
       window._app?.showToast?.(res?.error || '公開できませんでした');
       return;
     }
+    await showButtonDone(go, '公開しました');
     p.publicBasicInfo = true;
     p.publicKnowledge = res.publicKnowledge === true;
     p.publishCheckedAt = res.publishCheckedAt;

@@ -1,5 +1,6 @@
 // ===== イベント操作（長押しメニュー・名前変更・削除） =====
 import { state } from '../state.js';
+import { pressStart, pressCancel, liftUntilClosed } from '../motion.js';
 
 // ---- 長押し検知 ----
 const LONG_PRESS_MS   = 500;     // 長押し判定のしきい値
@@ -14,15 +15,19 @@ let pressConsumed  = false;      // 長押しが発火したかどうか
  * @param {HTMLElement} el
  * @param {function(PointerEvent): void} onLongPress
  */
-function attachLongPress(el, onLongPress) {
+function attachLongPress(el, onLongPress, menuId) {
   const start = (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     pressConsumed = false;
     pressStartPt  = { x: e.clientX, y: e.clientY };
     clearTimeout(pressTimer);
+    // ★押している間に少しずつ縮む（あとどれくらいで開くかの合図。2026-11-30。motion.js）
+    pressStart(el);
     pressTimer = setTimeout(() => {
       pressConsumed = true;
       onLongPress(e);
+      // ★成立したら浮かせ、メニュー（シート）を閉じたら戻す
+      liftUntilClosed(el, menuId ? document.getElementById(menuId) : null);
     }, LONG_PRESS_MS);
   };
 
@@ -37,6 +42,7 @@ function attachLongPress(el, onLongPress) {
     clearTimeout(pressTimer);
     pressTimer   = null;
     pressStartPt = null;
+    pressCancel(el);
   };
 
   el.addEventListener('pointerdown',   start);
@@ -61,12 +67,11 @@ export function bindEventLongPress(opts = {}) {
     const projectId = card.dataset.eventId;
     if (!projectId) return;
 
+    // ★触覚フィードバック（対応端末のみ）は motion.js の liftUntilClosed が鳴らす
     attachLongPress(card, (e) => {
       e.preventDefault();
-      // 触覚フィードバック（対応端末のみ）
-      if (navigator.vibrate) navigator.vibrate(15);
       openEventMenu(projectId, opts);
-    });
+    }, 'event-action-sheet');
 
     // 長押し直後のclickを無効化する（タップとの誤爆防止）
     card.addEventListener('click', (e) => {
@@ -91,9 +96,8 @@ export function bindFolderLongPress() {
 
     attachLongPress(card, (e) => {
       e.preventDefault();
-      if (navigator.vibrate) navigator.vibrate(15);
       window._app?.openProjectMenu(folderId);
-    });
+    }, 'project-menu-sheet');
 
     // 長押し直後のclickを無効化する（タップとの誤爆防止）
     card.addEventListener('click', (e) => {

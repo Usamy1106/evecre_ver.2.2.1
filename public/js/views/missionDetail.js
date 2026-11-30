@@ -26,6 +26,7 @@ import { editorFormatButtonsHtml } from '../clearEditor.js';
 import { showConfirmDialog } from '../dialog.js';
 import { logEvent } from '../logger.js';
 import { inheritedRecordsHtml } from './handoverPick.js';
+import { pressStart, pressCancel, liftUntilClosed } from '../motion.js';
 
 function _esc(s) {
   return String(s ?? '')
@@ -568,12 +569,14 @@ function _bindChatMsgMenus(container) {
     const msgId = el.dataset.chatMsg;
     let timer = null, sx = 0, sy = 0;
 
+    // ★押している間に少しずつ縮み、成立したら浮いて、メニューを閉じたら戻る（2026-11-30。motion.js）
     const start = (x, y) => {
       sx = x; sy = y;
       clearTimeout(timer);
-      timer = setTimeout(() => _openChatMsgMenu(msgId, x, y), _LP_MS);
+      pressStart(el);
+      timer = setTimeout(() => { timer = null; _openChatMsgMenu(msgId, x, y, el); }, _LP_MS);
     };
-    const cancel = () => { clearTimeout(timer); timer = null; };
+    const cancel = () => { clearTimeout(timer); timer = null; pressCancel(el); };
 
     el.addEventListener('touchstart', (e) => {
       const t = e.touches[0];
@@ -588,12 +591,12 @@ function _bindChatMsgMenus(container) {
     // PC は右クリック（コンテキストメニュー）で開く
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      _openChatMsgMenu(msgId, e.clientX, e.clientY);
+      _openChatMsgMenu(msgId, e.clientX, e.clientY, el);
     });
   });
 }
 
-function _openChatMsgMenu(msgId, x, y) {
+function _openChatMsgMenu(msgId, x, y, anchorEl = null) {
   document.getElementById('chat-msg-menu')?.remove();
   const chat = state.missionChat;
   const msg = chat?.messages.find(m => m.id === msgId);
@@ -604,7 +607,8 @@ function _openChatMsgMenu(msgId, x, y) {
   const menu = document.createElement('div');
   menu.id = 'chat-msg-menu';
   // スタイル: public/css/object/component/_context-menu.css
-  menu.className = 'c-context-menu u-animate-fade';
+  // ★長押しで開くときは指の近くから少し弾んで開く（c-context-menu--pop。起点は下で --menu-origin に入れる）
+  menu.className = 'c-context-menu c-context-menu--pop';
   menu.style.visibility = 'hidden';
   menu.innerHTML = `
     <button type="button" data-act="copy" class="c-context-menu__item">コピー</button>
@@ -615,9 +619,14 @@ function _openChatMsgMenu(msgId, x, y) {
 
   // 画面内にクランプして配置（openMissionMenuAt と同じ方式）
   const mw = menu.offsetWidth, mh = menu.offsetHeight;
-  menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth  - mw - 8))}px`;
-  menu.style.top  = `${Math.max(8, Math.min(y, window.innerHeight - mh - 8))}px`;
+  const left = Math.max(8, Math.min(x, window.innerWidth  - mw - 8));
+  const top  = Math.max(8, Math.min(y, window.innerHeight - mh - 8));
+  menu.style.left = `${left}px`;
+  menu.style.top  = `${top}px`;
+  // 開く起点＝指の位置（メニューの中での位置）
+  menu.style.setProperty('--menu-origin', `${Math.round(x - left)}px ${Math.round(y - top)}px`);
   menu.style.visibility = 'visible';
+  liftUntilClosed(anchorEl, menu);
 
   menu.addEventListener('click', (ev) => {
     const btn = ev.target.closest('[data-act]');

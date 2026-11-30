@@ -10,6 +10,7 @@ import {
   editorEl, readEditor, setEditorText, bindClearEditor, insertFiles,
   itemsForKeys, resetEditorImages, prepareImageFile,
 } from '../clearEditor.js';
+import { setButtonBusy, showButtonDone, resetButton } from '../motion.js';
 
 // ===== アーカイブ直接編集 =====
 
@@ -258,17 +259,14 @@ export async function submitMissionClear(missionId) {
   if (_clearSubmitting) return;
   _clearSubmitting = true;
   const buttons = [...document.querySelectorAll('[data-clear-submit]')];
-  const labels  = buttons.map(b => b.textContent);
-  // ★送信中はくるくる＋何をしているか（画像・PDF を送る間は数秒〜数十秒かかる）
-  const setBusy = (text) => buttons.forEach(b => {
-    b.disabled = true;
-    b.innerHTML = `<span class="c-spinner__inline"><span class="c-spinner c-spinner--xs c-spinner--inverse"></span>${_esc(text)}</span>`;
-  });
-  const restore = () => { buttons.forEach((b, i) => { b.disabled = false; b.textContent = labels[i]; }); _clearSubmitting = false; };
+  // ★ローディングボタン（2026-11-30。motion.js）：送信中はくるくる＋何をしているか（画像・PDF を送る間は数秒〜数十秒かかる）
+  //   → 確定したらチェックを見せてから次へ／失敗したら元に戻って震える。★ボタンの幅は変えない
+  const setBusy = (text) => setButtonBusy(buttons, text);
+  const restore = (opts) => { resetButton(buttons, opts); _clearSubmitting = false; };
 
   try {
     if (!(await uploadEditorEmbeds(project.id, missionId, images, files, setBusy, '完了する'))) {
-      restore();
+      restore({ shake: true });
       return;
     }
     setBusy('送信中…');
@@ -300,11 +298,14 @@ export async function submitMissionClear(missionId) {
   // PUT /api/data は canManage 必須のため、一般メンバーの完了が保存されず
   // 再読み込みで未完了に戻る不具合があった。完了は専用エンドポイントで永続化する。
   const r = await api.completeMission(project.id, missionId, payload);
-  restore();
   if (!r.ok) {
+    restore({ shake: true });
     window._app?.showToast(r.error || '完了の保存に失敗しました', 'error');
     return;
   }
+  // ★できたことをボタンの上で見せてから次へ（チェック 0.6秒）
+  await showButtonDone(buttons, '完了しました');
+  _clearSubmitting = false;
   await afterMissionCleared(project, m, r, { format: detectedFormat, imageCount: images.length, fileCount: files.length });
 
   // ★タスク詳細ページから完了したときは、そのページを閉じてから遷移する（ボードで「はじめての完了」を出すため）

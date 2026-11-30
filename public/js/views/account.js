@@ -166,7 +166,7 @@ function _usernameSection(u, sec) {
       ${!editing ? `<button type="button" id="acc-username-edit" data-tap-edit-btn="username" class="c-settings-card__edit">変更</button>` : ''}
     </div>
     ${editing ? `
-      <input id="acc-username-input" type="text" maxlength="20"
+      <input id="acc-username-input" type="text" maxlength="20" aria-label="新しいユーザー名" autocomplete="nickname"
         class="c-input c-input--block c-settings-card__input${sec.error ? ' is-error' : ''}"
         value="${_esc(sec.newValue || '')}"
         placeholder="2〜20文字（英数字・日本語・全角OK）">
@@ -197,13 +197,15 @@ function _emailSection(u, sec) {
       ${!editing ? `<button type="button" id="acc-email-edit" data-tap-edit-btn="email" class="c-settings-card__edit">変更</button>` : ''}
     </div>
     ${editing && step === 'edit' ? `
-      <input id="acc-email-input" type="email"
+      <label class="c-settings-card__input-label" for="acc-email-input">新しいメールアドレス</label>
+      <input id="acc-email-input" type="email" autocomplete="email"
         class="c-input c-input--block c-settings-card__input"
-        value="${_esc(sec.newValue || '')}" placeholder="新しいメールアドレス">
+        value="${_esc(sec.newValue || '')}" placeholder="例：name@example.com">
       ${sec.errors?.email ? `<p class="c-settings-card__error">${_esc(sec.errors.email)}</p>` : ''}
-      <input id="acc-email-pw" type="password"
+      <label class="c-settings-card__input-label" for="acc-email-pw">現在のパスワード</label>
+      <input id="acc-email-pw" type="password" autocomplete="current-password"
         class="c-input c-input--block c-settings-card__input"
-        value="${_esc(sec.currentPassword || '')}" placeholder="現在のパスワード">
+        value="${_esc(sec.currentPassword || '')}">
       ${sec.errors?.password ? `<p class="c-settings-card__error">${_esc(sec.errors.password)}</p>` : ''}
       <div class="c-settings-card__actions">
         <button type="button" id="acc-email-cancel" class="c-settings-card__action c-settings-card__action--cancel">キャンセル</button>
@@ -236,13 +238,15 @@ function _passwordSection(sec) {
       ${!editing ? `<button type="button" id="acc-pw-edit" data-tap-edit-btn="password" class="c-settings-card__edit">変更</button>` : ''}
     </div>
     ${editing && step === 'edit' ? `
-      <input id="acc-pw-current" type="password"
+      <label class="c-settings-card__input-label" for="acc-pw-current">現在のパスワード</label>
+      <input id="acc-pw-current" type="password" autocomplete="current-password"
         class="c-input c-input--block c-settings-card__input"
-        value="${_esc(sec.currentPassword || '')}" placeholder="現在のパスワード">
+        value="${_esc(sec.currentPassword || '')}">
       ${sec.errors?.currentPassword ? `<p class="c-settings-card__error">${_esc(sec.errors.currentPassword)}</p>` : ''}
-      <input id="acc-pw-new" type="password"
+      <label class="c-settings-card__input-label" for="acc-pw-new">新しいパスワード</label>
+      <input id="acc-pw-new" type="password" autocomplete="new-password"
         class="c-input c-input--block c-settings-card__input"
-        value="${_esc(sec.newPassword || '')}" placeholder="新しいパスワード（8文字以上）">
+        value="${_esc(sec.newPassword || '')}" placeholder="8文字以上">
       ${sec.errors?.newPassword ? `<p class="c-settings-card__error">${_esc(sec.errors.newPassword)}</p>` : ''}
       <div class="c-settings-card__actions">
         <button type="button" id="acc-pw-cancel" class="c-settings-card__action c-settings-card__action--cancel">キャンセル</button>
@@ -357,7 +361,7 @@ function _macNotificationNotice() {
 function _otpInput(id, value) {
   return `<input id="${id}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6"
     class="c-input c-input--block c-input--otp"
-    value="${_esc(value)}" placeholder="000000" autocomplete="one-time-code">`;
+    value="${_esc(value)}" placeholder="000000" autocomplete="one-time-code" aria-label="確認コード（6桁）">`;
 }
 
 // ----- イベント結線 -----

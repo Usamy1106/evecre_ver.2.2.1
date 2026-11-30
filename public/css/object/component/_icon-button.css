@@ -9,8 +9,10 @@
   transition: opacity var(--duration-fast) var(--ease);
 }
 
-.c-icon-button:hover {
-  opacity: 1;
+@media (any-hover: hover) {
+  .c-icon-button:hover {
+    opacity: 1;
+  }
 }
 
 .c-icon-button__image {

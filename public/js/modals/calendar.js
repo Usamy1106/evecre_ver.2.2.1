@@ -2,6 +2,7 @@
 import { state } from '../state.js';
 import { ganttPickerHtml, bindGanttRangePicker, initGanttPicker, scheduleCssVars } from '../schedulePanel.js';
 import { LABEL_CONFIG } from '../constants.js';
+import { Components } from '../components.js';
 
 const _WEEKDAYS_JA = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -247,13 +248,13 @@ function _renderCalendarInner(target) {
     // ★タスクの実施期間は「カレンダー｜ガント」を切り替えて選べる（2026-09-30）。ガントは他のタスクと開催日を
     //   並べ、いちばん上の「このタスク」の行をなぞって連続した期間を選ぶ（schedulePanel.js の ganttPickerHtml）
     const view = target === 'mission' && state.missionDateView === 'gantt' ? 'gantt' : 'calendar';
-    const viewSwitch = target === 'mission' ? `
-        <div class="p-date-picker__views" role="tablist" aria-label="表示の切り替え">
-          ${[['calendar', 'カレンダー'], ['gantt', 'ガント']].map(([id, label]) => `
-            <button type="button" role="tab" aria-selected="${view === id}" data-log="mission_date_view_${id}"
-              onclick="window._app.setMissionDateView('${id}')"
-              class="p-date-picker__view${view === id ? ' is-active' : ''}">${label}</button>`).join('')}
-        </div>` : '';
+    // ★小さい共通のセグメンテッドコントロール（2026-11-30。つまみが左右に滑る）。置き方は .p-date-picker__views
+    //   つまみを滑らせるのはこの関数の最後の Components.segmentedSettle()
+    const viewSwitch = target === 'mission'
+      ? Components.Segmented('mission-date-view', [['calendar', 'カレンダー'], ['gantt', 'ガント']].map(([id, label]) => ({
+          id, label, log: `mission_date_view_${id}`, onclick: `window._app.setMissionDateView('${id}')`,
+        })), { active: view, compact: true, className: 'p-date-picker__views' })
+      : '';
     const labels = state.draftMission?.labels || state.draftMission?.tags || [];
     const firstLabel = Array.isArray(labels) ? labels[0] : labels;
     const draftColor = (firstLabel && LABEL_CONFIG[firstLabel]?.color)
@@ -364,6 +365,8 @@ function _renderCalendarInner(target) {
       window._app?.renderMissionModalContent?.();
     });
   }
+  // ★カレンダー｜ガントのつまみを前回の位置から滑らせる（描いた直後に呼ぶ）
+  if (target === 'mission') Components.segmentedSettle();
 }
 
 /** タスクの実施期間の表示を切り替える（カレンダー｜ガント）。★選んだ表示はこの画面を開いている間覚えておく */

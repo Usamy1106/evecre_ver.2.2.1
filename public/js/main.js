@@ -91,6 +91,7 @@ import {
   registerServiceWorker, initPushNavigation,
   enablePush, disablePush, getPushState, hasSubscription,
 } from './push.js';
+import { shake } from './motion.js';
 
 // ★アーカイブの書きかけを片づける：欄を離れさせ、保存待ちを全部保存する。
 //   プレビューへの切り替え・別のタブ・別の画面の3つの出口で共用する（描き直しは呼び出し側）。
@@ -480,6 +481,11 @@ window._app = {
   openCalendarModal: (target) => openCalendarModal(target),
   moveCalendarMonth: (offset, target) => moveCalendarMonth(offset, target),
   setMissionDateView: (view) => setMissionDateView(view),
+  // メンバー情報の「ユーザー別／質問別」（views/archiveAnswers.js。共通のセグメンテッドコントロール）
+  setAnswersMode: (mode) => {
+    state.answersMode = mode === 'question' ? 'question' : 'user';
+    state.render();
+  },
 
   // --- タスクモーダル ---
   openMissionModal: (id = null) => openMissionModal(id),
@@ -816,6 +822,7 @@ window._app = {
       const titleInput = document.getElementById('mission-title-input');
       if (titleInput) titleInput.style.borderColor = '#e8383d';
       document.getElementById('error-title')?.classList.remove('u-hidden');
+      shake(titleInput);   // ★入力の不足は横に震えて知らせる（2026-11-30。motion.js）
       return;
     }
     state.missionModalStep = 'pillars';
@@ -830,6 +837,7 @@ window._app = {
     if (!state.draftMission.title) {
       if (titleInput) titleInput.style.borderColor = '#e8383d';
       if (errorText)  errorText.classList.remove('u-hidden');
+      shake(titleInput);   // ★入力の不足は横に震えて知らせる（2026-11-30。motion.js）
       return;
     }
 
@@ -1602,6 +1610,18 @@ _publicSiteUrl().then(url => {
 });
 initImageFallback();  // data-fallback を付けた画像の読み込み失敗を代替表示に差し替える
 initBrowserBack(state, window._app); // ブラウザ・端末の「戻る」をアプリの中の「戻る」につなぐ（browserBack.js）
+
+// ===== role="button" の要素を Enter / Space でも押せるようにする（2026-11-30）=====
+// ★カードのように中に別のボタンや構造を持つ要素は <button> にできないので <div role="button" tabindex="0" onclick=…> にしている。
+//   role だけではキーボードで発火しないので、ここで1か所で拾う（ics.media 221208 の 1）。
+// ★onclick 属性を持つものだけ（担当者の行などは自前で拾っている＝二重に押さない）。要素そのものにフォーカスがあるときだけ
+document.addEventListener('keydown', (e) => {
+  if ((e.key !== 'Enter' && e.key !== ' ') || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target;
+  if (!(t instanceof HTMLElement) || !t.matches('[role="button"][onclick]')) return;
+  e.preventDefault();
+  t.click();
+});
 
 // ===== ⌘Enter / Ctrl+Enter で入力を完了する（2026-11-05）=====
 // ★入力欄（input / textarea / 編集欄）で押すと、いちばん近い「完了」のボタンを押す。
