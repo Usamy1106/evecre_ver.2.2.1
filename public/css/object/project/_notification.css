@@ -25,6 +25,12 @@
   padding: var(--space-6) var(--space-6) 0;
 }
 
+/* 通知の日付のまとまりを包む入れ物（2026-11-30。スタッガーで順に出すため。views/mainBoard.js）。
+   ★レイアウト上は無いものとして扱う（中のまとまりが今までどおり section の直下に並ぶ） */
+.p-notification__groups {
+  display: contents;
+}
+
 .p-notification__section--grow {
   flex: 1;
 }

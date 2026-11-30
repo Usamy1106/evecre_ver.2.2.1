@@ -34,9 +34,20 @@
 }
 
 .c-input:focus {
-  outline: none;
+  /* ★選んでいることを見せる（outline を消すだけにしない。ics.media 221208 の 11） */
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .c-input.is-error {
   box-shadow: 0 0 0 2px var(--color-danger);
+  /* ★エラーで描かれたときに1回だけ横に震える（2026-11-30）。どの画面も間違えたら is-error を付けて描き直すので、
+     ここに書くだけで ログイン・アカウント作成・招待コード・設定 に効く。打ち直すとエラーは外れる */
+  animation: shake .4s var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-input.is-error {
+    animation: none;
+  }
 }

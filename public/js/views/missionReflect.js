@@ -40,6 +40,7 @@ import {
   REFLECT_STRUGGLE_PLACEHOLDERS, REFLECT_SOLUTION_PLACEHOLDERS,
   REFLECT_EFFECT_PLACEHOLDERS, REFLECT_WHY_PLACEHOLDERS,
 } from '../constants.js';
+import { setButtonBusy, showButtonDone, resetButton } from '../motion.js';
 
 // 粒の数。★0.5CPU 環境が基準なので増やさないこと（16個以内）
 const SPARKS = { success: 10, struggle: 6 };
@@ -277,14 +278,15 @@ async function _completePending(fields, btn, busyText) {
   const m = p?.missions?.find(x => x.id === state.reflectMissionId);
   const pc = m && _pending(m.id);
   if (!p || !m || !pc) return null;
-  const label = btn?.textContent;
-  if (btn) { btn.disabled = true; btn.textContent = busyText; }
+  // ★ローディングボタン（2026-11-30。motion.js）：くるくる → 確定したらチェックを見せてから次へ／失敗は元に戻って震える
+  setButtonBusy(btn, busyText);
   const r = await api.completeMission(p.id, m.id, { ...pc.payload, ...fields });
   if (!r?.ok) {
-    if (btn) { btn.disabled = false; btn.textContent = label; }
+    resetButton(btn, { shake: true });
     window._app?.showToast(r?.error || '完了の保存に失敗しました', 'error');
     return null;
   }
+  await showButtonDone(btn, '完了しました');
   state.pendingClear = null;
   state.reflectStash = null;
   applyShareConfirmed(p, r);

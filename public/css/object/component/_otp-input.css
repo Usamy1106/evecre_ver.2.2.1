@@ -51,6 +51,17 @@
   box-shadow: 0 0 0 2px var(--color-danger);
 }
 
+/* コードが違ったとき、マスの並びごと1回だけ横に震える（2026-11-30）*/
+.c-otp__boxes:has(.c-otp__box.is-error) {
+  animation: shake .4s var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-otp__boxes:has(.c-otp__box.is-error) {
+    animation: none;
+  }
+}
+
 .c-otp__input {
   position: absolute;
   inset: 0;

@@ -8,6 +8,7 @@ import { showConfirmDialog } from './dialog.js';
 import { applyLayoutClasses } from './layoutMode.js';
 import { syncBackGuard } from './browserBack.js';
 import { consumeExploreReturn } from './exploreReturn.js';
+import { markRender } from './motion.js';
 
 // AI 提案の生成に失敗したあと、そのイベントで呼び直すまでの間（_checkProposalCycle）
 const PROPOSAL_RETRY_MS = 10 * 60 * 1000;
@@ -1289,6 +1290,8 @@ export const state = {
 
   // --- レンダリング ---
   render() {
+    // ★描画の通し番号を進める（一覧を開いたときだけ順に出すスタッガーの判定。motion.js の staggerClass）
+    markRender();
     const appEl = document.getElementById('app');
     if (!appEl) return;
 

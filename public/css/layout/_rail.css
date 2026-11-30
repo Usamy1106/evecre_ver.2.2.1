@@ -48,6 +48,17 @@
   transform: scale(.95);
 }
 
+/* ★ホバー（2026-11-30）：影を深くするだけ（マウスなどの端末だけ。大きさは変えない） */
+.l-rail__item {
+  transition-property: transform, box-shadow;
+}
+
+@media (any-hover: hover) {
+  .l-rail__item:hover {
+    box-shadow: var(--shadow-md);
+  }
+}
+
 /* ホームは階層が1つ上なので、下のタブ（メインボード〜）と少し離す。量は --rail-home-gap（_variables.css）*/
 .l-rail__item--home {
   margin-bottom: var(--rail-home-gap);

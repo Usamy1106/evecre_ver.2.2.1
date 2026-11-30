@@ -1,6 +1,7 @@
 // ===== メインボード画面 =====
 import { state } from '../state.js';
 import { Components } from '../components.js';
+import { staggerClass } from '../motion.js';
 import { getSortedMissions, bindMissionInteractions } from '../modals/mission.js';
 import { LABEL_CONFIG, PROPOSAL_CHARACTERS, REFLECT_LABELS, REFLECT_SKIP_MISSION_IDS, OUTCOME_CHOICES, EVENT_TYPES } from '../constants.js';
 import { characterFigureHtml, sleepBubbleHtml } from '../character.js';
@@ -598,7 +599,8 @@ function _characterBoxHtml(ch, idx, opt) {
   // ★タップはキャラ全体で受ける。文字は体の内側の狭い範囲にしか無いので、
   //   そこだけを当たり判定にすると「キャラを押したのに反応しない」になる。
   //   ヘルプボタンは showProposalHelp が stopPropagation するので競合しない。
-  const tap = opt.onClick ? ` onclick="${opt.onClick}"` : '';
+  // ★押せる箱は role="button"（中に「?」のボタンがあるので <button> にはできない）。Enter / Space は main.js が拾う
+  const tap = opt.onClick ? ` onclick="${opt.onClick}" role="button" tabindex="0"` : '';
   return `
     <div class="p-main-board__proposal p-char p-char--${ch.id} p-char--${opt.state}"
       style="--char-index:${idx}"${tap}>
@@ -1272,7 +1274,7 @@ function _renderMainTab(p) {
           : '';
 
         return `
-        <div ${cardOnClick} data-mission-id="${m.id}"
+        <div ${cardOnClick} role="button" tabindex="0" data-mission-id="${m.id}"
           class="p-main-board__mission u-animate-fade">
           <div class="p-main-board__mission-meta">
             ${tagNames.map(t => Components.Tag(t)).join('')}
@@ -1284,17 +1286,17 @@ function _renderMainTab(p) {
           ${assigneeLine}
           ${claimLine}
           ${canMgr ? `
-            <div onclick="event.stopPropagation(); window._app.toggleMissionMenu(event, '${m.id}')"
-              class="p-main-board__mission-action">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <button type="button" onclick="event.stopPropagation(); window._app.toggleMissionMenu(event, '${m.id}')"
+              class="p-main-board__mission-action" aria-label="タスクのメニュー">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>
               </svg>
-            </div>` : `
-            <div onclick="event.stopPropagation(); window._app.copyMissionLink('${m.id}')"
+            </button>` : `
+            <button type="button" onclick="event.stopPropagation(); window._app.copyMissionLink('${m.id}')"
               class="p-main-board__mission-action"
               aria-label="リンクをコピー">
               <span class="c-icon" style="--icon:url('/images/icon/icon-link.svg');--icon-size:18px" aria-hidden="true"></span>
-            </div>`}
+            </button>`}
         </div>`;});
 
   const missionCards = Array.isArray(missionCardList)
@@ -1342,11 +1344,11 @@ function _renderMainTab(p) {
   // 日付チップ（押すとスケジュール）。★スマホも広い画面もヘッダーの右端（スマホは旧フィードバック・設定の場所。
   //   広い画面は 2026-10-17 に左列の上の中央から移した。左列の上を目的と柱に空けるため）
   const dateChipHtml = `
-        <div onclick="window._app.openEventCalendarSheet()" data-log="event_calendar_open" data-coach="days-left"
+        <button type="button" onclick="window._app.openEventCalendarSheet()" data-log="event_calendar_open" data-coach="days-left"
           class="p-main-board__date-chip p-main-board__date-chip--header">
           <img src="/images/icon/icon-calendar-pressed.svg" class="p-main-board__date-icon${_dateChip.includes('date-text--muted') ? ' is-muted' : ''}" alt="">
           ${_dateChip}
-        </div>`;
+        </button>`;
   // ★スマホ：フィードバック・設定の丸いボタンを右端に縦に並べる（2026-09-28）。
   //   ★通知は 2026-10-25 にボトムナビ（Components.BottomNav）へ移した。ここに戻さないこと（入口を2つにしない）
   const sideActionsHtml = `
@@ -1434,7 +1436,8 @@ function _renderMainTab(p) {
         <!-- 表示モード切替（私のみ / 全て）。★固定（スクロールするのは下の一覧だけ）-->
         ${viewToggleHtml}
         ${tagFilterHtml}
-        <div class="p-main-board__mission-list">${missionCards}</div>
+        <!-- ★一覧を開いたとき・絞り込みや並びを変えたときだけ順に出す（SSE の描き直しでは出さない。motion.js の staggerClass） -->
+        <div class="p-main-board__mission-list${staggerClass('board-missions', [p.id, viewMode, state.missionFilterTag || '', state.missionFilterPillar || '', state.missionSortMode || ''].join('|'))}">${missionCards}</div>
       </section>`;
 
   // ★広い画面の右列（_renderDashboardMain）が、カレンダーで選んだ日のぶんだけカードを出すために使う。
@@ -1452,7 +1455,7 @@ function _renderMainTab(p) {
 // ===== 承認待ちメンバーバナー（管理者向け）=====
 function _renderPendingMembersBanner(members) {
   return `
-    <div onclick="window._app.openPendingMembersSheet()"
+    <div onclick="window._app.openPendingMembersSheet()" role="button" tabindex="0"
       class="p-main-board__banner p-main-board__banner--pending">
       <div class="p-main-board__banner-head">
         <span class="c-icon" style="--icon:url('/images/icon/icon-join.svg');--icon-size:16px" aria-hidden="true"></span>
@@ -1790,13 +1793,13 @@ function _renderArchiveTab(p) {
   //   「公開中」の札は出さない（セグメントがあること自体が公開中の印）
   const knowledgeOpen = isAfterEventDates(p) && countPublishableReflections(p) > 0 && p.publicKnowledge !== true;
   const daysHtml = isAfterEventDates(p) ? '' : `
-          <div onclick="window._app.openEventCalendarSheet()" data-log="event_calendar_open"
+          <button type="button" onclick="window._app.openEventCalendarSheet()" data-log="event_calendar_open"
             class="p-archive__days">
             <img src="/images/icon/icon-calendar-pressed.svg" class="p-archive__days-icon${hasDatesA ? '' : ' is-muted'}" alt="">
             ${hasDatesA
               ? `<span class="p-archive__days-text">あと <span class="p-archive__days-count">${calculateDaysLeft([...p.dates].sort()[0])}</span> 日</span>`
               : `<span class="p-archive__days-text p-archive__days-text--muted">開催日未設定</span>`}
-          </div>`;
+          </button>`;
   const publishHtml = !canMgr ? ''
     : (!published || knowledgeOpen) ? `<button type="button" onclick="window._app.openPublishConfirm()" data-log="archive_publish_open"
         class="p-archive__publish">公開する</button>`
@@ -2266,7 +2269,8 @@ function _renderNotificationsTab(p) {
               class="p-notification__read-all">すべて既読</button>` : ''}
         </div>
         ${filterHtml}
-        ${notifsHtml}
+        <!-- ★通知タブを開いたとき・未読／すべてを切り替えたときだけ、日付のまとまりを順に出す（motion.js の staggerClass） -->
+        <div class="p-notification__groups${shown.length ? staggerClass('notifications', `${p.id}|${filter}`) : ''}">${notifsHtml}</div>
       </section>
     </div>`;
 }
@@ -2325,7 +2329,7 @@ function _notifRowHtml(n, p, opts = {}) {
         <span class="c-icon p-notification__row-delete-icon" style="--icon:url('/images/icon/icon-delete.svg');--icon-size:20px" aria-hidden="true"></span>
       </div>
       <!-- ★p-notification__swipe-card は横スワイプの対象として JS が掴む目印 -->
-      <div class="p-notification__swipe-card${n.read ? '' : ' is-unread'}"
+      <div class="p-notification__swipe-card${n.read ? '' : ' is-unread'}" role="button" tabindex="0"
         onclick="window._app.openNotification('${n.id}', '${n.missionId || ''}')">
         ${avatar}
         <div class="p-notification__body">

@@ -19,6 +19,29 @@
   transition: opacity .2s;
 }
 
+/* ★ホバー（2026-11-30）：押せることを示す。マウスなどホバーできる端末だけ（タッチで色が残らないように）。
+   ★ボタン自体は拡大・移動しない（境目で震える。ics.media 221208 の 14）。色を少し濃くして影を付けるだけ。
+   ★塗りの色はボタンごとに違うので、内側の影（inset）で一律に暗くする（色のトークンを増やさない） */
+.c-button {
+  transition-property: opacity, background-color, box-shadow;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
+}
+
+@media (any-hover: hover) {
+  .c-button--primary:hover:not(:disabled),
+  .c-button--danger:hover:not(:disabled),
+  .c-button--warning:hover:not(:disabled),
+  .c-button--success:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 999px var(--hover-darken), var(--shadow-md);
+  }
+
+  .c-button--secondary:hover:not(:disabled),
+  .c-button--muted:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 999px var(--hover-darken-soft);
+  }
+}
+
 .c-button--primary:disabled {
   opacity: .5;
 }

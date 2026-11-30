@@ -1,5 +1,6 @@
 // ===== ホーム画面 =====
 import { state } from '../state.js';
+import { staggerClass } from '../motion.js';
 import { Components } from '../components.js';
 import { bindEventLongPress, bindFolderLongPress } from '../modals/eventActions.js';
 import { homeAddBannerHtml, bindHomeAddBanner } from '../modals/pushSetupModal.js';
@@ -206,9 +207,9 @@ function _renderProjectsTab() {
       <h2 class="p-home__heading">プロジェクト</h2>
       ${createBtn}
     </div>
-    <div class="p-home__folders">
+    <div class="p-home__folders${staggerClass('home-folders', 'folders')}">
   ` + folders.map(f => `
-    <div data-folder-card data-folder-id="${f.id}"
+    <div data-folder-card data-folder-id="${f.id}" role="button" tabindex="0"
       onclick="window._app.setView('PROJECT_DETAIL', '${f.id}')"
       class="p-home__folder">
       <div class="p-home__folder-icon">
@@ -241,9 +242,9 @@ function _renderGrid(list) {
   //   以前は JS で3件ずつの段に分けて間に線（p-home__divider）を挟んでいたので、PC でも3列に固定されていた。
   //   段の下の線は、いまはカードの下線がつながって見える形で CSS が描く
   return `
-      <div class="p-home__grid">
+      <div class="p-home__grid${staggerClass('home-events', 'events')}">
         ${list.map(p => `
-            <div data-event-card data-event-id="${p.id}" class="p-home__card"
+            <div data-event-card data-event-id="${p.id}" class="p-home__card" role="button" tabindex="0"
               onclick="window._app.setView('MAIN_BOARD', '${p.id}')">
               <div class="p-home__card-thumb">
                 ${Components.EventThumbnail(p, { unread: true })}

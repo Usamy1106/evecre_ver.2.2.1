@@ -148,6 +148,23 @@
   transform: scale(.95);
 }
 
+/* ★ホバー（2026-11-30）：影を深くするだけ（マウスなどの端末だけ。大きさは変えない）。
+   プラットフォームの入口は影を持たない形なので、地の色を少しだけ付ける */
+.l-header__action {
+  transition-property: transform, box-shadow, background-color;
+}
+
+@media (any-hover: hover) {
+  .l-header__action:hover {
+    box-shadow: var(--shadow-md);
+  }
+
+  .l-header__action--platform:hover {
+    box-shadow: none;
+    background-color: var(--hover-darken-soft);
+  }
+}
+
 /* ボタンの文字。★スマホではアイコンだけ（2つ並べると約240px を占め、ユーザー名の居場所が無くなる）。
    広い画面（layoutMode.js の is-wide）では、ラベル付きの角丸四角に広げる */
 .l-header__action-label {

@@ -207,6 +207,9 @@
 
   /* --- 影 ----------------------------------------------------------------- */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, .05);
+  /* ホバーで地の色を少し暗くする重ね（box-shadow inset で使う。2026-11-30）。塗りのボタン用と、白・灰色のボタン用 */
+  --hover-darken: rgba(0, 0, 0, .08);
+  --hover-darken-soft: rgba(0, 0, 0, .04);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, .08);
   --shadow-lg: 0 8px 30px rgba(0, 0, 0, .12);
   /* Tailwind の shadow-xl。浮いたメニューで使う */

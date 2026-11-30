@@ -18,6 +18,18 @@
   box-shadow: var(--shadow-lg);
 }
 
+/* 長押しで開いたとき：指の近くから少し弾んで開く（2026-11-30）。開く起点は JS が --menu-origin で渡す */
+.c-context-menu--pop {
+  transform-origin: var(--menu-origin, top left);
+  animation: menuPop .18s var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-context-menu--pop {
+    animation: none;
+  }
+}
+
 .c-context-menu__item {
   display: block;
   width: 100%;
@@ -84,8 +96,10 @@
   border-bottom-color: var(--color-bg);
 }
 
-.c-context-menu--dropdown .c-context-menu__item:hover {
-  background-color: var(--color-bg);
+@media (any-hover: hover) {
+  .c-context-menu--dropdown .c-context-menu__item:hover {
+    background-color: var(--color-bg);
+  }
 }
 
 /* いま選ばれている並び順の印 */

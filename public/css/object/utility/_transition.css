@@ -35,3 +35,66 @@
 .u-animate-shrink-up {
   animation: shrinkUpOut var(--duration-normal) ease-in forwards;
 }
+
+/* ===== インタラクション・アニメーション（2026-11-30。JS は public/js/motion.js）=====
+   ★動かすのは transform と opacity だけ。★「視差効果を減らす」では動かさない（下の @media） */
+
+/* シェイク：JS の shake(el) が付け外しする（描き直さない場面用。入力欄は is-error で CSS が揺らす） */
+.u-shake {
+  animation: shake .4s var(--ease);
+}
+
+/* スタッガー：一覧の入れ物に付ける。子が 0.04秒ずつずれて出る。9件目以降は8件目と一緒に出す
+   ★付けるのは「その一覧を開いたとき」だけ（motion.js の staggerClass が判定）。描き直しのたびに付けないこと */
+.u-stagger > * {
+  --stagger-i: 8;
+  /* ★backwards（終わったら何も残さない）。both にすると最後の transform が残り、長押しの縮む・浮く動きを上書きする */
+  animation: staggerIn var(--duration-normal) ease-out backwards;
+  animation-delay: calc(var(--stagger-i) * 40ms);
+}
+
+.u-stagger > :nth-child(1) { --stagger-i: 0; }
+.u-stagger > :nth-child(2) { --stagger-i: 1; }
+.u-stagger > :nth-child(3) { --stagger-i: 2; }
+.u-stagger > :nth-child(4) { --stagger-i: 3; }
+.u-stagger > :nth-child(5) { --stagger-i: 4; }
+.u-stagger > :nth-child(6) { --stagger-i: 5; }
+.u-stagger > :nth-child(7) { --stagger-i: 6; }
+.u-stagger > :nth-child(8) { --stagger-i: 7; }
+
+/* 長押し：押している間に 0.5秒かけて 97% まで縮み（成立までの合図）、成立したら 103% に浮いて影が付く。
+   メニューを閉じたら 0.15秒で戻る。JS は motion.js の pressStart / pressCancel / liftUntilClosed */
+.u-press-lift {
+  position: relative;
+  transition: transform var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease);
+}
+
+.u-press-lift.is-pressing {
+  transform: scale(.97);
+  /* ★長押しの成立（500ms。modals/eventActions.js・views/missionDetail.js）に合わせて縮み切る */
+  transition-duration: .5s;
+  transition-timing-function: linear;
+}
+
+.u-press-lift.is-lifted {
+  z-index: 1;
+  transform: scale(1.03);
+  box-shadow: var(--shadow-lg);
+  /* ★ばねのように少しだけ行き過ぎる */
+  transition-duration: var(--duration-quick);
+  transition-timing-function: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u-shake,
+  .u-stagger > * {
+    animation: none;
+  }
+
+  .u-press-lift,
+  .u-press-lift.is-pressing,
+  .u-press-lift.is-lifted {
+    transform: none;
+    transition: none;
+  }
+}
