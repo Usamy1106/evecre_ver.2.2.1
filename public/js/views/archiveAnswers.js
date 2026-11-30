@@ -155,12 +155,11 @@ export function renderArchiveAnswers(container) {
         <p class="p-answers__lead">
           参加するときに答えてもらった内容です（${answered}／${(p.members || []).length}人が回答）
         </p>
-        <div class="p-answers__tabs">
-          <button type="button" data-answers-mode="user"
-            class="p-answers__tab${mode === 'user' ? ' is-active' : ''}">ユーザー別</button>
-          <button type="button" data-answers-mode="question"
-            class="p-answers__tab${mode === 'question' ? ' is-active' : ''}">質問別</button>
-        </div>
+        <!-- ★見た目と動き（つまみが左右に滑る）は共通のセグメンテッドコントロール（2026-11-30）。置き方は .p-answers__tabs -->
+        ${Components.Segmented('answers-mode', [
+          { id: 'user',     label: 'ユーザー別', onclick: "window._app.setAnswersMode('user')" },
+          { id: 'question', label: '質問別',     onclick: "window._app.setAnswersMode('question')" },
+        ], { active: mode, className: 'p-answers__tabs' })}
         <!-- ★広い画面ではユーザー別をグリッド（1人1つの箱）、質問別は読む幅に収める（_answers.css）。スマホは今までどおり縦に並ぶ -->
         ${mode === 'user'
           ? `<div class="p-answers__grid">${_byUser(p)}</div>`
@@ -168,10 +167,6 @@ export function renderArchiveAnswers(container) {
       </main>
     </div>`;
 
-  container.querySelectorAll('[data-answers-mode]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      state.answersMode = btn.dataset.answersMode;
-      state.render();
-    });
-  });
+  // ★つまみを前回の位置から滑らせる（描いた直後に呼ぶ）
+  Components.segmentedSettle();
 }

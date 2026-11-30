@@ -23,28 +23,8 @@
 /* --- 表示の切り替え -------------------------------------------------------- */
 
 .p-answers__tabs {
-  display: flex;
-  gap: var(--space-1);
+  /* ★見た目と動きは共通のセグメンテッドコントロール（component/_segmented.css）。ここは置き方（下の余白）だけ（2026-11-30） */
   margin-bottom: var(--space-4);
-  padding: var(--space-1);
-  border-radius: var(--radius-md);
-  background-color: var(--button-secondary);
-}
-
-.p-answers__tab {
-  flex: 1;
-  padding-block: 6px;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-heavy);
-  color: var(--color-text-muted);
-  transition: all var(--duration-fast) var(--ease);
-}
-
-.p-answers__tab.is-active {
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-sm);
 }
 
 /* --- ユーザー別 ------------------------------------------------------------ */

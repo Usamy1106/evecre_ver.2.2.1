@@ -157,7 +157,10 @@
   font-size: 14px;
   font-weight: var(--font-weight-heavy);
   color: var(--color-text);
-  transition: all var(--duration-fast) var(--ease);
+  /* ★all にしない（幅・余白まで動く。ics.media 221208 の 13）。見た目の性質だけを動かす */
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -260,25 +263,8 @@
 /* --- タスクの実施期間：カレンダー｜ガントの切り替え（2026-09-30）----------------------
    使用箇所: modals/calendar.js（target 'mission'）。ガントの中身は schedulePanel.js の ganttPickerHtml */
 .p-date-picker__views {
-  display: flex;
-  gap: var(--space-2);
+  /* ★見た目と動きは共通のセグメンテッドコントロール（小さい形 c-segmented--compact）。ここは置き方だけ（2026-11-30） */
   margin-bottom: var(--space-3);
-}
-
-.p-date-picker__view {
-  flex: 1;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-heavy);
-}
-
-.p-date-picker__view.is-active {
-  border-color: var(--color-primary);
-  background-color: var(--color-primary-pale);
-  color: var(--color-primary);
 }
 
 /* ガントの入れ物。シートの残りの高さに収め、中（#gantt-body）が縦横にスクロールする */
