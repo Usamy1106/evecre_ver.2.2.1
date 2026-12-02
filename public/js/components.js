@@ -485,8 +485,7 @@ export const Components = {
       + `<img src="${_escAttr(url)}" class="${_escAttr(cls)}" alt="提出画像" loading="lazy" data-fallback="submission">`
       + `<a href="${_escAttr(href)}"${isData ? ` download="${_escAttr(name)}"` : ''} class="c-media-save__button" aria-label="画像をダウンロード"`
       + ` onclick="event.stopPropagation()" data-log="submission_image_download">`
-      + `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">`
-      + `<line x1="12" y1="4" x2="12" y2="15"></line><polyline points="7 10 12 15 17 10"></polyline><line x1="5" y1="20" x2="19" y2="20"></line></svg></a></span>`;
+      + `<span class="c-icon" style="--icon:url('/images/icon/icon-download.svg');--icon-size:18px" aria-hidden="true"></span></a></span>`;
   },
 
   SubmissionFileCard(file, eventId) {

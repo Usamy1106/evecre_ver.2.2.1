@@ -631,8 +631,7 @@ function _imageNode(key, dataUrl) {
   span.innerHTML =
     `<img src="${_esc(dataUrl)}" class="c-editor__embed-img" alt="" draggable="false">`
     + `<button type="button" data-embed-download class="c-editor__embed-download" aria-label="ダウンロード">`
-    + `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">`
-    + `<line x1="12" y1="4" x2="12" y2="15"></line><polyline points="7 10 12 15 17 10"></polyline><line x1="5" y1="20" x2="19" y2="20"></line></svg></button>`
+    + `<span class="c-icon" style="--icon:url('/images/icon/icon-download.svg');--icon-size:14px" aria-hidden="true"></span></button>`
     + `<button type="button" data-img-remove class="c-editor__embed-remove" aria-label="画像を外す">`
     + `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">`
     + `<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>`;
@@ -651,8 +650,7 @@ function _fileNode(key, name, size) {
     `<span class="c-editor__file-thumb"><span class="c-spinner c-spinner--sm"></span></span>`
     + `<span class="c-editor__file-name">📄 ${_esc(name)}<span class="c-editor__file-size">${_esc(formatFileSize(size))}</span></span>`
     + `<button type="button" data-embed-download class="c-editor__embed-download" aria-label="ダウンロード">`
-    + `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">`
-    + `<line x1="12" y1="4" x2="12" y2="15"></line><polyline points="7 10 12 15 17 10"></polyline><line x1="5" y1="20" x2="19" y2="20"></line></svg></button>`
+    + `<span class="c-icon" style="--icon:url('/images/icon/icon-download.svg');--icon-size:14px" aria-hidden="true"></span></button>`
     + `<button type="button" data-img-remove class="c-editor__embed-remove" aria-label="ファイルを外す">`
     + `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">`
     + `<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>`;
