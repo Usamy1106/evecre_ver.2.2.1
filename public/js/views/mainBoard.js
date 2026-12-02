@@ -2430,12 +2430,16 @@ const _NOTIF_ICONS = {
   someone_claimed:    { file: 'icon-mini-apply.svg',             bg: _NOTIF_BG_GREEN },
   self_claimed:       { file: 'icon-mini-apply.svg',             bg: _NOTIF_BG_GREEN },
   assignment_decided: { file: 'icon-mini-assignment.svg',        bg: _NOTIF_BG_GREEN },
+  // 参加の申請（2026-12-02）。申請した人はまだメンバーにいないので、アバターではなくこのアイコンが出る
+  member_applied:     { file: 'icon-mini-join.svg',              bg: _NOTIF_BG_BLUE },
   member_joined:      { file: 'icon-mini-join.svg',              bg: _NOTIF_BG_BLUE },
   role_assigned:      { file: 'icon-mini-roled.svg',             bg: _NOTIF_BG_BLUE },
   mission_created:    { file: 'icon-mini-create-task.svg',       bg: _NOTIF_BG_GREEN },
   mission_updated:    { file: 'icon-mini-modification-task.svg', bg: _NOTIF_BG_GREEN },
   mission_reverted:   { file: 'icon-mini-cancel.svg',            bg: _NOTIF_BG_GREEN },
   public_comment:     { file: 'icon-mini-comment.svg',           bg: _NOTIF_BG_YELLOW },
+  // タスクのチャット（2026-12-02）。ふだんは送った人のアバター。★出るのは送った人がイベントを抜けたあとだけ
+  chat_message:       { file: 'icon-mini-comment.svg',           bg: _NOTIF_BG_YELLOW },
   // アーカイブを公開した（2026-11-26）。★アイコンは既存の icon-mainboard-pressed.svg（緑）
   archive_published:  { file: 'icon-mainboard-pressed.svg',      bg: _NOTIF_BG_GREEN },
 };

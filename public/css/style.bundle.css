@@ -7983,9 +7983,9 @@ body {
   background-color: var(--button-secondary);
 }
 
-/* 未読は左に赤い帯を出し、本文も太字にする（色だけの情報にしない）*/
+/* 未読は本文を太字にし、地色を変える（色だけの情報にしない）。
+   ★左の赤い帯は 2026-12-02 に外した（行の中身が既読と同じ位置にそろう） */
 .p-notification__swipe-card.is-unread {
-  border-left: 4px solid var(--color-danger);
   background-color: var(--color-bg);
 }
 
