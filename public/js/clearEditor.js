@@ -29,7 +29,9 @@
 //   送信済みの URL も覚えておき、完了に失敗して押し直したときに送り直さない。
 
 import { SUBMISSION_MAX_IMAGES, SUBMISSION_MAX_FILES, SUBMISSION_FILE_MAX_BYTES, SUBMISSION_TEXT_MAX, SUBMISSION_TEXT_COUNT_FROM } from './constants.js';
-import { renderPdfThumb } from './pdfThumb.js';
+import { renderFileThumb, canThumb } from './fileThumb.js';
+import { state } from './state.js';
+import { api } from './api.js';
 import { formatFileSize, submissionImages, submissionFiles, stripInlineMarks, attachExt, fileKindLabel } from './utils.js';
 
 // 本文の中の画像・添付ファイル（PDF）の印。★utils.js の IMAGE_MARK_RE / FILE_MARK_RE と同じ形に保つこと
@@ -661,10 +663,9 @@ function _fillFileThumb(node, thumb, name) {
   node.classList.remove('is-loading');
 }
 
-// 添付ファイルを1つ置く。★1ページ目の絵を作るのは PDF だけ（ほかの形式は種類の札）
+// 添付ファイルを1つ置く。★1ページ目の絵を作れる形式（PDF・.ai・.psd・.docx・.pptx。fileThumb.js）は絵、ほかは種類の札
 async function _insertAttach(el, file, at, onChange) {
   const key = `k${++_seq}`;
-  const pdf = _isPdfFile(file);
   const name = file.name || 'document.pdf';
   const item = { kind: 'file', blob: file, name, size: file.size, thumbDataUrl: null, url: null, thumbUrl: null };
   _store(el).set(key, item);
@@ -678,7 +679,7 @@ async function _insertAttach(el, file, at, onChange) {
     return after;
   }
   // ★絵を描き終えるまで送信を待たせる（submitMissionClear が thumbReady を待つ）
-  item.thumbReady = renderPdfThumb(file).then((thumb) => {
+  item.thumbReady = renderFileThumb(file, name).then((thumb) => {
     item.thumbDataUrl = thumb?.dataUrl || null;
     _fillFileThumb(node, thumb, name);
   });
@@ -701,6 +702,7 @@ export async function insertFiles(el, files, range, onChange) {
   let fileRoom = SUBMISSION_MAX_FILES  - fileCount(el);
   if (images.length > Math.max(0, imgRoom)) {
     _toast(imgRoom <= 0 ? `画像は${SUBMISSION_MAX_IMAGES}枚までです` : `画像は${SUBMISSION_MAX_IMAGES}枚までです。先頭の${imgRoom}枚だけ追加しました`);
+  const pdf = canThumb(name);
   }
   if (pdfs.length > Math.max(0, fileRoom)) {
     _toast(fileRoom <= 0 ? `ファイルは${SUBMISSION_MAX_FILES}個までです` : `ファイルは${SUBMISSION_MAX_FILES}個までです。先頭の${fileRoom}個だけ追加しました`);
