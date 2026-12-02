@@ -30,7 +30,7 @@
 
 import { SUBMISSION_MAX_IMAGES, SUBMISSION_MAX_FILES, SUBMISSION_FILE_MAX_BYTES, SUBMISSION_TEXT_MAX, SUBMISSION_TEXT_COUNT_FROM } from './constants.js';
 import { renderPdfThumb } from './pdfThumb.js';
-import { formatFileSize, submissionImages, submissionFiles, stripInlineMarks } from './utils.js';
+import { formatFileSize, submissionImages, submissionFiles, stripInlineMarks, attachExt, fileKindLabel } from './utils.js';
 
 // 本文の中の画像・添付ファイル（PDF）の印。★utils.js の IMAGE_MARK_RE / FILE_MARK_RE と同じ形に保つこと
 // ★編集欄の中の塊は、画像も PDF も data-img-key を持つ（並べ替え・×・差し込み先の判定を共通にするため）。
@@ -75,7 +75,7 @@ function _readAsDataUrl(file) {
  */
 // サーバーがそのまま受け付ける形式（server.js の IMAGE_DATA_URL_RE と揃える）。
 // ★これ以外（HEIC・GIF・BMP・AVIF など）は必ず JPEG に描き直す。そのまま送ると弾かれる
-const _PASS_THROUGH_RE = /^data:image\/(png|jpeg|jpg|webp);base64,/;
+const _PASS_THROUGH_RE = /^data:image\/(png|jpeg|jpg|webp);base64,/;   // GIF は下で別に扱う（2MB 以内なら描き直さない）
 
 /**
  * @returns {Promise<string|null>} 縮小後の dataURL。★ブラウザが画像として読めなければ null
@@ -89,6 +89,8 @@ function _resizeImageDataUrl(dataUrl) {
         const longEdge = Math.max(img.width, img.height);
         if (longEdge <= RESIZE_MAX_EDGE && dataUrl.length <= SUBMISSION_MAX_BYTES
             && _PASS_THROUGH_RE.test(dataUrl)) return resolve(dataUrl);
+        // ★GIF は 2MB 以内ならそのまま（描き直すと動かない1枚の絵になる）。大きい GIF だけ JPEG にする
+        if (/^data:image\/gif;base64,/.test(dataUrl) && dataUrl.length <= SUBMISSION_MAX_BYTES) return resolve(dataUrl);
         const scale = Math.min(1, RESIZE_MAX_EDGE / longEdge);
         const canvas = document.createElement('canvas');
         canvas.width  = Math.round(img.width  * scale);
@@ -128,7 +130,10 @@ export async function prepareImageFile(file) {
 }
 
 const _isImageFile = (f) => !!f && (/^image\//.test(f.type) || (!f.type && _IMAGE_EXT_RE.test(f.name || '')));
-const _isPdfFile   = (f) => !!f && (f.type === 'application/pdf' || (!f.type && /\.pdf$/i.test(f.name || '')));
+const _isPdfFile   = (f) => !!f && (f.type === 'application/pdf' || attachExt(f.name) === 'pdf');
+// 添付ファイル（PDF・Office・動画・音声・ZIP・.ai・.psd。constants.js の ATTACH_TYPES）。
+// ★画像より先に見る（.psd は type が image/… のことがある。PDF も type だけで判定すると名前の無いものを取りこぼす）
+const _isAttachFile = (f) => !!f && (_isPdfFile(f) || (!!f.name && !!attachExt(f.name) && /\.[a-z0-9]+$/i.test(f.name)));
 
 /**
  * DataTransfer（ドロップ・貼り付け）からファイルを集める。
@@ -367,7 +372,7 @@ export function loadEditorContent(el, cd) {
     _items.set(key, { kind: 'file', blob: null, name: f.name, size: f.size, url: f.url,
       thumbUrl: f.thumb || null, thumbDataUrl: null, thumbReady: Promise.resolve() });
     const node = _fileNode(key, f.name, f.size);
-    _fillFileThumb(node, f.thumb ? { dataUrl: f.thumb } : null);
+    _fillFileThumb(node, f.thumb ? { dataUrl: f.thumb } : null, f.name);
     return node;
   });
   _syncEmpty(el);
@@ -647,27 +652,35 @@ function _fileNode(key, name, size) {
 }
 
 // 1ページ目の絵ができたら差し替える（描けなければ「PDF」の札）
-function _fillFileThumb(node, thumb) {
+function _fillFileThumb(node, thumb, name) {
   const box = node.querySelector('.c-editor__file-thumb');
   if (!box) return;
   box.innerHTML = thumb
     ? `<img src="${_esc(thumb.dataUrl)}" class="c-editor__embed-img" alt="" draggable="false">`
-    : `<span class="c-editor__file-badge">PDF</span>`;
+    : `<span class="c-editor__file-badge">${_esc(fileKindLabel(name))}</span>`;
   node.classList.remove('is-loading');
 }
 
-async function _insertPdf(el, file, at, onChange) {
+// 添付ファイルを1つ置く。★1ページ目の絵を作るのは PDF だけ（ほかの形式は種類の札）
+async function _insertAttach(el, file, at, onChange) {
   const key = `k${++_seq}`;
-  const item = { kind: 'file', blob: file, name: file.name || 'document.pdf', size: file.size, thumbDataUrl: null, url: null, thumbUrl: null };
+  const pdf = _isPdfFile(file);
+  const name = file.name || 'document.pdf';
+  const item = { kind: 'file', blob: file, name, size: file.size, thumbDataUrl: null, url: null, thumbUrl: null };
   _store(el).set(key, item);
   const node = _fileNode(key, item.name, item.size);
   const after = _insertAt(el, at, node);
   _syncEmpty(el);
   onChange?.();
+  if (!pdf) {
+    item.thumbReady = Promise.resolve();
+    _fillFileThumb(node, null, name);
+    return after;
+  }
   // ★絵を描き終えるまで送信を待たせる（submitMissionClear が thumbReady を待つ）
   item.thumbReady = renderPdfThumb(file).then((thumb) => {
     item.thumbDataUrl = thumb?.dataUrl || null;
-    _fillFileThumb(node, thumb);
+    _fillFileThumb(node, thumb, name);
   });
   return after;
 }
@@ -680,9 +693,9 @@ export async function insertFiles(el, files, range, onChange) {
   if (!el) return;
 
   const all    = [...files];
-  const images = all.filter(_isImageFile);
-  const pdfs   = all.filter(_isPdfFile);
-  if (images.length === 0 && pdfs.length === 0) { _toast('画像か PDF を選んでください'); return; }
+  const pdfs   = all.filter(_isAttachFile);   // 添付ファイル（PDF 以外も）
+  const images = all.filter(f => !_isAttachFile(f) && _isImageFile(f));
+  if (images.length === 0 && pdfs.length === 0) { _toast('この形式のファイルは添付できません'); return; }
 
   let imgRoom  = SUBMISSION_MAX_IMAGES - imageCount(el);
   let fileRoom = SUBMISSION_MAX_FILES  - fileCount(el);
@@ -690,7 +703,7 @@ export async function insertFiles(el, files, range, onChange) {
     _toast(imgRoom <= 0 ? `画像は${SUBMISSION_MAX_IMAGES}枚までです` : `画像は${SUBMISSION_MAX_IMAGES}枚までです。先頭の${imgRoom}枚だけ追加しました`);
   }
   if (pdfs.length > Math.max(0, fileRoom)) {
-    _toast(fileRoom <= 0 ? `PDF は${SUBMISSION_MAX_FILES}つまでです` : `PDF は${SUBMISSION_MAX_FILES}つまでです。先頭の${fileRoom}つだけ追加しました`);
+    _toast(fileRoom <= 0 ? `ファイルは${SUBMISSION_MAX_FILES}個までです` : `ファイルは${SUBMISSION_MAX_FILES}個までです。先頭の${fileRoom}個だけ追加しました`);
   }
 
   let at = range || _currentRange(el);
@@ -699,11 +712,11 @@ export async function insertFiles(el, files, range, onChange) {
   for (const file of all) {
     if (!el.isConnected) return;
     if (!_inside(el, at.startContainer)) at = _currentRange(el);
-    if (_isPdfFile(file)) {
+    if (_isAttachFile(file)) {
       if (fileRoom <= 0) continue;
       if (file.size > SUBMISSION_FILE_MAX_BYTES) { pdfTooLarge++; continue; }
       fileRoom--;
-      at = await _insertPdf(el, file, at, onChange);
+      at = await _insertAttach(el, file, at, onChange);
       continue;
     }
     if (!_isImageFile(file) || imgRoom <= 0) continue;
@@ -723,7 +736,7 @@ export async function insertFiles(el, files, range, onChange) {
   }
   if (unreadable > 0) _toast(`${unreadable}枚の画像を読み込めませんでした。この形式（HEIC など）は JPEG か PNG にしてから追加してください`);
   if (tooLarge > 0)   _toast(`${tooLarge}枚の画像が大きすぎて追加できませんでした`);
-  if (pdfTooLarge > 0) _toast(`${pdfTooLarge}つの PDF が大きすぎて追加できませんでした（1つ ${formatFileSize(SUBMISSION_FILE_MAX_BYTES)} まで）`);
+  if (pdfTooLarge > 0) _toast(`${pdfTooLarge}個のファイルが大きすぎて追加できませんでした（1つ ${formatFileSize(SUBMISSION_FILE_MAX_BYTES)} まで）`);
 }
 
 // ── 「ここに入る」の縦線 ──────────────────────────────────
@@ -997,7 +1010,7 @@ export function bindClearEditor(el, { onChange } = {}) {
     const cd = e.clipboardData;
     if (!cd) return;
     e.preventDefault();
-    const files = _filesFrom(cd).filter(f => _isImageFile(f) || _isPdfFile(f));
+    const files = _filesFrom(cd).filter(f => _isImageFile(f) || _isAttachFile(f));
     const range = _currentRange(el);
     if (files.length > 0 && noMedia) {
       if (!cd.getData('text/plain')) { _toast('ここは文字だけで書けます'); return; }

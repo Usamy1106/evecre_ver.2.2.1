@@ -3,7 +3,7 @@ import { state } from '../state.js';
 import { Components } from '../components.js';
 import { staggerClass } from '../motion.js';
 import { getSortedMissions, bindMissionInteractions } from '../modals/mission.js';
-import { LABEL_CONFIG, PROPOSAL_CHARACTERS, REFLECT_LABELS, REFLECT_SKIP_MISSION_IDS, OUTCOME_CHOICES, EVENT_TYPES } from '../constants.js';
+import { LABEL_CONFIG, PROPOSAL_CHARACTERS, REFLECT_LABELS, REFLECT_SKIP_MISSION_IDS, OUTCOME_CHOICES, EVENT_TYPES, ATTACH_ACCEPT } from '../constants.js';
 import { characterFigureHtml, sleepBubbleHtml } from '../character.js';
 import { calculateDaysLeft, formatEventPeriodLines, getArchiveSummary, getArchiveVenue, todayStr, submissionImages, submissionText, submissionSegments, getEventMainVisual, linkifyText, richTextHtml, getPillars, pillarIdsOf, pillarCategoryOf, canPromptPublicBasic, labelClearedStats, reflectShowsStruggle, goalQuestSteps, GOAL_SUMMARY_ID, isInitialTask, isAfterEventDates, taskReflectionCounts, archiveLastUpdated, taskShareState, countPublishableReflections } from '../utils.js';
 import { redirectGoalQuest } from '../goalQuest.js';
@@ -288,8 +288,9 @@ export function renderMainBoard(container) {
     restoreArchiveSocialFocus();
     bindArchiveSocialOnce();
     refreshArchiveSocial(p);
-    if (state.archiveEditing) bindArchiveInlineEditing(container);
-    else bindArchivePreviewTap(container);
+    // ★管理者でないメンバーも、自分が完了した／担当のタスクの欄だけは書ける（state.archiveInlineActive）
+    if (state.archiveInlineActive) bindArchiveInlineEditing(container);
+    if (!state.archiveEditing) bindArchivePreviewTap(container);
     _focusArchiveMission();
   }
   // ★セグメンテッドコントロールのつまみを滑らせる（私の／みんなのやること・通知タブの絞り込み・アーカイブのプレビュー｜編集）
@@ -1934,9 +1935,22 @@ function _segmentsHtml(p, cd) {
   }).join('');
 }
 
+// 管理者でないメンバーが、この提出物をアーカイブで直せるか（2026-12-02）。
+// ★完了した本人とそのタスクの担当者。個別完了は自分ぶんだけ。閲覧のみ・オブザーバーは不可。
+//   サーバーの PATCH …/submission・…/reflection と同じ判定に保つこと。管理者は editing（全部書ける）なのでここは false
+function _memberCanEditSub(p, m, cd, userId) {
+  if (!cd || !state.archiveInlineActive || state.archiveEditing) return false;
+  const me = state.currentUser?.id;
+  if (!me) return false;
+  if (m.individualClear) return userId === me;
+  const assignees = [...(Array.isArray(m.assignees) ? m.assignees : []),
+    ...(m.assignee?.type === 'user' && m.assignee.userId ? [m.assignee.userId] : [])];
+  return cd.submittedBy === me || assignees.includes(me);
+}
+
 function _archiveSubmissionHtml(p, m, cd, editing, userId = null) {
   if (!cd) return '';
-  if (editing) return _archiveSubmissionEditHtml(p, m, cd, userId);
+  if (editing || _memberCanEditSub(p, m, cd, userId)) return _archiveSubmissionEditHtml(p, m, cd, userId);
   const canMgr = state.canManageCurrentEvent();
   // ★プレビュー中のタップは「上の『編集』で書けます」を出す（bindArchivePreviewTap）。値は「sub|ref:タスク:人」
   const tapKey = `${m.id}:${userId || ''}`;
@@ -1998,9 +2012,9 @@ function _archiveSubmissionEditHtml(p, m, cd, userId) {
           data-placeholder="提出内容"${m.id === PURPOSE_MISSION_ID ? ' data-text-only' : ''}></div>
         ${m.id === PURPOSE_MISSION_ID ? '' : `
         ${editorFormatButtonsHtml()}
-        <label class="c-editor-field__pick" aria-label="画像・PDF を追加">
+        <label class="c-editor-field__pick" aria-label="画像・ファイルを追加">
           <span class="c-icon" style="--icon:url('/images/icon/icon-image.svg');--icon-size:20px" aria-hidden="true"></span>
-          <input type="file" class="u-hidden" accept="image/*,application/pdf" multiple onchange="window._app.handleImageSelect(this)">
+          <input type="file" class="u-hidden" accept="${ATTACH_ACCEPT}" multiple onchange="window._app.handleImageSelect(this)">
         </label>`}
       </div>
       <p class="p-archive__save-status" data-save-status></p>

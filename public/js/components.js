@@ -1,7 +1,7 @@
 // ===== UIコンポーネント =====
 import { state } from './state.js';
 import { LABEL_CONFIG } from './constants.js';
-import { formatFileSize, getEventMainVisual } from './utils.js';
+import { formatFileSize, getEventMainVisual, fileKindLabel, fileOpensInBrowser } from './utils.js';
 import { api } from './api.js';
 
 function _initial(name) {
@@ -474,23 +474,27 @@ export const Components = {
    */
   SubmissionFileCard(file, eventId) {
     const name = file?.name || 'document.pdf';
+    const kind = fileKindLabel(name);
     const stop = 'onclick="event.stopPropagation()"';
+    // ★PDF・動画・音声・テキストだけ「開く」（Word や ZIP は開いてもダウンロードになるだけ）
+    const opens = fileOpensInBrowser(name);
+    const dl = _escAttr(api.submissionFileDownloadUrl(eventId, file.url, name));
     return `
       <div class="c-file-card">
-        <a href="${_escAttr(file.url)}" target="_blank" rel="noopener noreferrer" ${stop}
-          class="c-file-card__preview" aria-label="${_escAttr(name)} を開く">
+        <a href="${opens ? _escAttr(file.url) : dl}" ${opens ? 'target="_blank" rel="noopener noreferrer"' : ''} ${stop}
+          class="c-file-card__preview" aria-label="${_escAttr(name)} を${opens ? '開く' : 'ダウンロード'}">
           ${file.thumb
             ? `<img src="${_escAttr(file.thumb)}" class="c-file-card__thumb" alt="" loading="lazy" data-fallback="submission">`
-            : `<span class="c-file-card__badge">PDF</span>`}
+            : `<span class="c-file-card__badge">${_escText(kind)}</span>`}
         </a>
         <div class="c-file-card__body">
           <p class="c-file-card__name">${_escText(name)}</p>
-          <p class="c-file-card__size">PDF・${_escText(formatFileSize(file.size))}</p>
+          <p class="c-file-card__size">${_escText(kind)}・${_escText(formatFileSize(file.size))}</p>
         </div>
         <div class="c-file-card__actions">
-          <a href="${_escAttr(file.url)}" target="_blank" rel="noopener noreferrer" ${stop}
-            class="c-file-card__action" data-log="submission_file_open">開く</a>
-          <a href="${_escAttr(api.submissionFileDownloadUrl(eventId, file.url, name))}" ${stop}
+          ${opens ? `<a href="${_escAttr(file.url)}" target="_blank" rel="noopener noreferrer" ${stop}
+            class="c-file-card__action" data-log="submission_file_open">開く</a>` : ''}
+          <a href="${dl}" ${stop}
             class="c-file-card__action c-file-card__action--primary" data-log="submission_file_download">ダウンロード</a>
         </div>
       </div>`;

@@ -1,6 +1,6 @@
 // ===== ユーティリティ関数 =====
 
-import { LABEL_CONFIG, PILLAR_CATEGORIES } from './constants.js';
+import { LABEL_CONFIG, PILLAR_CATEGORIES, ATTACH_TYPES } from './constants.js';
 
 /**
  * 日付文字列の配列を、連続した日付グループに分割する
@@ -294,6 +294,25 @@ export function submissionFilesLabel(cd) {
   const files = submissionFiles(cd);
   if (files.length === 0) return '';
   return `📄 ${files[0].name}${files.length > 1 ? ` ほか${files.length - 1}件` : ''}`;
+}
+
+/** 添付ファイルの拡張子（ATTACH_TYPES にあるものだけ。無ければ null）。名前が無い旧データは PDF として扱う */
+export function attachExt(name) {
+  const m = /\.([a-z0-9]{1,5})$/i.exec(String(name || ''));
+  if (!m) return name ? null : 'pdf';
+  const ext = m[1].toLowerCase();
+  return ATTACH_TYPES[ext] ? ext : null;
+}
+
+/** 添付ファイルの種類の表示名（「PDF」「Word」など）。知らない形式は「ファイル」 */
+export function fileKindLabel(name) {
+  const ext = attachExt(name);
+  return ext ? ATTACH_TYPES[ext].label : 'ファイル';
+}
+
+/** ブラウザで開いて見られる形式か（PDF・動画・音声・テキスト）。それ以外は「開く」を出さずダウンロードだけ */
+export function fileOpensInBrowser(name) {
+  return ['pdf', 'mp4', 'mov', 'mp3', 'm4a', 'wav', 'txt'].includes(attachExt(name));
 }
 
 /** バイト数を「2.3MB」のように */

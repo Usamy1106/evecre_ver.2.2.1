@@ -3,9 +3,9 @@ import { state } from '../state.js';
 import { api }   from '../api.js';
 import { logEvent } from '../logger.js';
 import { openCalendarModal } from './calendar.js';
-import { getArchiveSummary, getArchiveVenue, setArchiveVenue, getEventMainVisual } from '../utils.js';
+import { getArchiveSummary, getArchiveVenue, setArchiveVenue, getEventMainVisual, formatFileSize } from '../utils.js';
 import { PURPOSE_ID, SUMMARY_ID, isRichSubmission, saveSummaryText, shouldAskPillarsAfterPurpose } from '../initialTasks.js';
-import { REFLECT_SKIP_MISSION_IDS } from '../constants.js';
+import { REFLECT_SKIP_MISSION_IDS, SUBMISSION_FILE_MAX_BYTES } from '../constants.js';
 import {
   editorEl, readEditor, setEditorText, bindClearEditor, insertFiles,
   itemsForKeys, resetEditorImages, prepareImageFile,
@@ -387,21 +387,25 @@ export async function uploadEditorEmbeds(eventId, missionId, images, files, setB
     }
     it.url = up.url;
   }
-  // PDF：1つずつ。1ページ目の絵を描き終えるのを待ってから送る
+  // 添付ファイル：1つずつ。PDF は1ページ目の絵を描き終えるのを待ってから送る
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
     if (f.url && (f.thumbUrl || !f.thumbDataUrl)) continue;
-    setBusy(files.length > 1 ? `PDFを送信中… ${i + 1}/${files.length}` : 'PDFを送信中…');
+    const label = files.length > 1 ? `ファイルを送信中… ${i + 1}/${files.length}` : 'ファイルを送信中…';
+    setBusy(label);
     await f.thumbReady;
     if (!f.url) {
-      const up = await api.uploadSubmissionFile(eventId, f.blob);
+      // 大きなファイル（動画など）は時間がかかるので、送った割合を出す
+      const up = await api.uploadSubmissionFile(eventId, f.blob, f.name,
+        f.size > 2 * 1024 * 1024 ? (r) => setBusy(`${label} ${Math.floor(r * 100)}%`) : null);
       if (!up?.ok || !up.url) {
         const why = up?.code === 'network' ? '通信状況を確認して、'
-          : up?.error === 'file_too_large' ? 'ファイルが大きすぎます（10MBまで）。'
-          : up?.error === 'invalid_file' ? 'PDF として読めませんでした。'
+          : up?.error === 'file_too_large' ? `ファイルが大きすぎます（${formatFileSize(SUBMISSION_FILE_MAX_BYTES)}まで）。`
+          : up?.error === 'unsupported_type' ? 'この形式は添付できません。'
+          : up?.error === 'invalid_file' ? 'ファイルを読めませんでした。'
           : '';
         window._app?.showToast(`「${f.name}」を送れませんでした。${why}もう一度「${retryLabel}」を押してください`, 'error');
-        logEvent('submission_file_failed', { missionId, index: i, count: files.length, error: up?.code || up?.error || null });
+        logEvent('submission_file_failed', { missionId, index: i, count: files.length, error: up?.code || up?.error || null, status: up?.status ?? null });
         return false;
       }
       f.url = up.url;

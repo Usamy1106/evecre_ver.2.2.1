@@ -18,7 +18,7 @@ import { api } from '../api.js';
 import { Components } from '../components.js';
 import {
   MISSION_DESCRIPTIONS, LABEL_CONFIG,
-  SUBMISSION_PLACEHOLDERS, INITIAL_TASK_PLACEHOLDERS, SUBMISSION_TEXT_HINT, REFLECT_LABELS,
+  SUBMISSION_PLACEHOLDERS, INITIAL_TASK_PLACEHOLDERS, SUBMISSION_TEXT_HINT, REFLECT_LABELS, ATTACH_ACCEPT,
 } from '../constants.js';
 import { initClearDraft } from '../modals/helpers.js';
 import { placeholderFor, submissionSegments, richTextHtml } from '../utils.js';
@@ -311,11 +311,11 @@ function _renderClearInput(m) {
           aria-label="提出内容" data-placeholder="${_esc((INITIAL_TASK_PLACEHOLDERS[m.id] || placeholderFor(SUBMISSION_PLACEHOLDERS, m)) + (textOnly ? '' : `（${SUBMISSION_TEXT_HINT}）`))}"${textOnly ? ' data-text-only' : ''}></div>
         ${textOnly ? '' : `
         ${editorFormatButtonsHtml()}
-        <label for="file-input" class="c-editor-field__pick">
+        <label for="file-input" class="c-editor-field__pick" aria-label="画像・ファイルを追加">
           <span class="c-icon" style="--icon:url('/images/icon/icon-image.svg');--icon-size:20px" aria-hidden="true"></span>
         </label>`}
         <!-- ★hidden は「見た目を消す」ためではなく、ファイル選択を自前のボタンで代替するため -->
-        <input type="file" id="file-input" class="u-hidden" accept="image/*,application/pdf" multiple
+        <input type="file" id="file-input" class="u-hidden" accept="${ATTACH_ACCEPT}" multiple
           onchange="window._app.handleImageSelect(this)">
       </div>
 

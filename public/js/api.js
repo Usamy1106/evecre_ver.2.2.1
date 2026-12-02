@@ -49,6 +49,22 @@ async function _fetchOnce(url, init, timeoutMs) {
  *
  * @param {{timeout?: number, retry?: number}} opts
  */
+// R2 へファイルを直接 PUT する（XHR：送った割合を取れるため）。返り値は HTTP の status（通信できなければ 0）
+// ★Content-Type は署名に入っている値をそのまま付ける（変えると R2 が 403 を返す）。Cookie は送らない
+function _putDirect(url, blob, contentType, onProgress) {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', url);
+    xhr.setRequestHeader('Content-Type', contentType);
+    xhr.timeout = 30 * 60 * 1000;   // 100MB を細い回線で送ることもある
+    if (onProgress) xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    xhr.onload    = () => resolve(xhr.status);
+    xhr.onerror   = () => resolve(0);
+    xhr.ontimeout = () => resolve(0);
+    xhr.send(blob);
+  });
+}
+
 async function _send(method, url, body, opts = {}) {
   const init = {
     method,
@@ -320,13 +336,24 @@ export const api = {
     return json || { ok: false };
   },
 
-  // 添付ファイル（PDF）を1つアップロードし、{ ok, url } を返す。
-  // ★本文は PDF そのもの（dataURL にしない。3割膨らんで JSON の上限に入らない）。1つずつ、順番に呼ぶこと
-  // ★10MB を細い回線で送ると1分を超えうるので、タイムアウトを長めに取る
-  async uploadSubmissionFile(eventId, blob) {
-    const { status, json } = await _send('POST', `/api/events/${eventId}/submission-files`,
-      undefined, { rawBody: blob, contentType: 'application/pdf', timeout: 180000 });
-    return json || { ok: false, error: status === 413 ? 'file_too_large' : null };
+  // 添付ファイルを1つ送り、{ ok, url } を返す（2026-12-02）。1つずつ、順番に呼ぶこと。
+  // ★ファイル本体はブラウザから R2 へ直接 PUT する（サーバーから署名付き URL をもらう）。サーバーのメモリを通さない。
+  // ★R2 に CORS が無いなどで直接送れなかったときは、PDF（10MB まで）だけ旧経路（サーバー経由）で送り直す。
+  // onProgress(0〜1) は送った割合（直接送るときだけ）
+  async uploadSubmissionFile(eventId, blob, name, onProgress) {
+    const sign = await _send('POST', `/api/events/${eventId}/submission-files/sign`,
+      { name: name || blob?.name || '', size: blob?.size || 0 }, { timeout: 20000 });
+    const sj = sign.json || {};
+    if (!sign.ok || !sj.uploadUrl) return { ...sj, ok: false, error: sj.error || (sign.status === 413 ? 'file_too_large' : null) };
+    const st = await _putDirect(sj.uploadUrl, blob, sj.contentType, onProgress);
+    if (st >= 200 && st < 300) return { ok: true, url: sj.url };
+    const isPdf = /\.pdf$/i.test(name || '') || blob?.type === 'application/pdf';
+    if (st === 0 && isPdf && blob.size <= 10 * 1024 * 1024) {
+      const { status, json } = await _send('POST', `/api/events/${eventId}/submission-files`,
+        undefined, { rawBody: blob, contentType: 'application/pdf', timeout: 180000 });
+      return json || { ok: false, error: status === 413 ? 'file_too_large' : null };
+    }
+    return { ok: false, error: 'direct_upload_failed', status: st, code: st === 0 && navigator.onLine === false ? 'network' : undefined };
   },
 
   // 添付ファイルのダウンロード先（サーバーが署名付き URL へ転送する。ファイル本体はサーバーを通らない）

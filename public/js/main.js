@@ -316,7 +316,7 @@ window._app = {
   checkPushPromptOnLaunch: () => checkPushPromptOnLaunch(),
   setTab: async (tab) => {
     // ★アーカイブから別のタブへ移るときは、保存待ちを保存し終えてから移る
-    if (state.archiveEditing && tab !== 'ARCHIVE') {
+    if (state.archiveInlineActive && tab !== 'ARCHIVE') {
       if (_leavingArchiveTab) return;
       _leavingArchiveTab = true;
       try { await finishArchiveEditing(); } finally { _leavingArchiveTab = false; }
