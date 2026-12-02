@@ -4338,7 +4338,9 @@ app.delete('/api/events/:id/members/:userId', requireAuth, async (req, res) => {
 
 // ===== 招待 =====
 
-const INVITE_DEFAULT_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7日
+// ★招待リンクに期限は付けない（2026-12-02。以前は7日）。参加は必ず管理者の承認を通るので、
+//   リンクが残っていても勝手にメンバーにはならない。止めたいときは取消（DELETE）。
+//   expiresAt: null は TTL インデックスの対象外＝自動削除されない。ttlMs を明示したときだけ期限を付ける
 
 app.get('/api/events/:id/invites', requireAuth, async (req, res) => {
   try {
@@ -4358,7 +4360,7 @@ app.post('/api/events/:id/invites', requireAuth, async (req, res) => {
     if (!eventStore.canManage(p, req.user.id))
       return res.status(403).json({ ok: false, error: '管理者権限を持つメンバーのみ招待を作成できます' });
 
-    const ttlMs   = Number(req.body?.ttlMs) > 0 ? Number(req.body.ttlMs) : INVITE_DEFAULT_TTL_MS;
+    const ttlMs   = Number(req.body?.ttlMs) > 0 ? Number(req.body.ttlMs) : null;
     const maxUses = Number(req.body?.maxUses) > 0 ? Number(req.body.maxUses) : null;
 
     const invite = {
@@ -4366,7 +4368,7 @@ app.post('/api/events/:id/invites', requireAuth, async (req, res) => {
       eventId: p.id,
       createdBy: req.user.id,
       createdAt: Date.now(),
-      expiresAt: Date.now() + ttlMs,
+      expiresAt: ttlMs ? Date.now() + ttlMs : null,
       maxUses,
       usedBy: [],
     };
