@@ -1,0 +1,35 @@
+/* ==========================================================================
+   Object / Component / media-save — 提出画像の右上の「ダウンロード」（2026-12-03）
+   使用箇所: public/js/components.js の Components.SubmissionImage
+             （タスク詳細・アーカイブの閲覧）
+   ※ 編集欄の中の画像・ファイルのダウンロードは c-editor__embed-download（_editor.css）
+   ▼ マークアップの場所: public/js/components.js（SubmissionImage）
+   ========================================================================== */
+
+/* 画像を包む。ボタンを右上に重ねるための基準 */
+.c-media-save {
+  position: relative;
+  display: block;
+}
+
+.c-media-save__button {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-text);
+  color: var(--color-text-inverse);
+  opacity: .8;
+  transition: opacity var(--duration-fast) var(--ease);
+}
+
+@media (any-hover: hover) {
+  .c-media-save__button:hover {
+    opacity: 1;
+  }
+}

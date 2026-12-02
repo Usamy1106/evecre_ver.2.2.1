@@ -472,6 +472,22 @@ export const Components = {
    * @param {{url:string, name:string, size:number, thumb:string|null}} file
    * @param {string} eventId
    */
+  /**
+   * 提出画像（右上にダウンロード。2026-12-03）。cls は画面ごとの img のクラス、priv は非公開の中の画像。
+   * ★R2 の画像はサーバーのダウンロード（署名付き URL へ転送）を通す。旧形式の dataURL はそのまま保存する
+   */
+  SubmissionImage(url, eventId, { cls = '', priv = false, index = 0 } = {}) {
+    const ext = (/\.(png|webp|gif)(\?|$)/i.exec(url || '') || /^data:image\/(png|webp|gif)/.exec(url || '') || [null, 'jpg'])[1].toLowerCase();
+    const name = `画像${index || ''}.${ext}`;
+    const isData = /^data:/.test(url || '');
+    const href = isData ? url : api.submissionFileDownloadUrl(eventId, url, name);
+    return `<span class="c-media-save${priv ? ' u-private-text' : ''}">`
+      + `<img src="${_escAttr(url)}" class="${_escAttr(cls)}" alt="提出画像" loading="lazy" data-fallback="submission">`
+      + `<a href="${_escAttr(href)}"${isData ? ` download="${_escAttr(name)}"` : ''} class="c-media-save__button" aria-label="画像をダウンロード"`
+      + ` onclick="event.stopPropagation()" data-log="submission_image_download">`
+      + `<span class="c-icon" style="--icon:url('/images/icon/icon-download.svg');--icon-size:18px" aria-hidden="true"></span></a></span>`;
+  },
+
   SubmissionFileCard(file, eventId) {
     const name = file?.name || 'document.pdf';
     const kind = fileKindLabel(name);

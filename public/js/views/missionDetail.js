@@ -413,7 +413,7 @@ function _fmtClearedContent(cd) {
   //   属性を閉じられると任意の HTML を差し込める）
   return submissionSegments(cd).map(seg => {
     if (seg.type === 'image') {
-      return `<img src="${_esc(seg.url)}" class="${seg.private ? 'u-private-text ' : ''}p-mission-detail__cleared-image" alt="提出画像" loading="lazy" data-fallback="submission">`;
+      return Components.SubmissionImage(seg.url, state.selectedEventId, { cls: 'p-mission-detail__cleared-image', priv: seg.private, index: seg.index });
     }
     if (seg.type === 'file') return `<div class="${seg.private ? 'u-private-text ' : ''}p-mission-detail__cleared-file">${Components.SubmissionFileCard(seg.file, state.selectedEventId)}</div>`;
     // ★リンクにするのは http(s) の URL だけ（javascript: などを href にしない。サーバーも同じ規則で text に落とす）

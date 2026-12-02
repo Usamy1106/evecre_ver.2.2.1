@@ -81,7 +81,9 @@
   object-fit: contain;
 }
 
-.c-editor__embed-remove {
+/* ×（外す）と、その左のダウンロード（2026-12-03）。同じ丸いボタン */
+.c-editor__embed-remove,
+.c-editor__embed-download {
   position: absolute;
   top: var(--space-1);
   right: var(--space-1);
@@ -98,8 +100,13 @@
   transition: opacity var(--duration-fast) var(--ease);
 }
 
+.c-editor__embed-download {
+  right: calc(var(--space-1) + 28px);
+}
+
 @media (any-hover: hover) {
-  .c-editor__embed-remove:hover {
+  .c-editor__embed-remove:hover,
+  .c-editor__embed-download:hover {
     opacity: 1;
   }
 }

@@ -1926,7 +1926,7 @@ export function showAllArchiveSubmitters(missionId) {
 function _segmentsHtml(p, cd) {
   return submissionSegments(cd).map(seg => {
     if (seg.type === 'image') {
-      return `<img src="${_esc(seg.url)}" class="${seg.private ? 'u-private-text ' : ''}p-archive__content-image" alt="提出画像" loading="lazy" data-fallback="submission">`;
+      return Components.SubmissionImage(seg.url, p.id, { cls: 'p-archive__content-image', priv: seg.private, index: seg.index });
     }
     if (seg.type === 'file') return `<div class="${seg.private ? 'u-private-text ' : ''}p-archive__content-file">${Components.SubmissionFileCard(seg.file, p.id)}</div>`;
     // ★書式の印（太字・斜体・見出し・箇条書き・非公開）は richTextHtml が HTML にする。文字もそこでエスケープする。

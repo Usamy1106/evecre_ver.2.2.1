@@ -4047,13 +4047,19 @@ app.get('/api/events/:id/files/download', requireAuth, async (req, res) => {
     if (!p) return res.status(404).send('not found');
     if (!eventStore.isMember(p, req.user.id)) return res.status(403).send('forbidden');
     const url = String(req.query.u || '');
-    const key = _r2KeyUnder(url, `submissions/${p.id}/file_`);
-    const ext = key && _attachExt(key);
+    // ★署名するのは、このイベントの添付（file_*.<ATTACH_TYPES>）と画像（submissions/<id>/ の下の png|jpg|jpeg|webp|gif。2026-12-03）だけ
+    //   画像は旧形式のキー（<missionId>_<乱数>.jpg）もあるので、接頭辞ではなく拡張子で見る
+    const fileKey = _r2KeyUnder(url, `submissions/${p.id}/file_`);
+    const imgKey  = !fileKey && _r2KeyUnder(url, `submissions/${p.id}/`);
+    const key = fileKey || imgKey;
+    const ext = fileKey ? _attachExt(fileKey)
+      : (imgKey && (/\.(png|jpe?g|webp|gif)$/i.exec(imgKey) || [])[1]?.toLowerCase()) || null;
     if (!ext || !r2.isConfigured())
       return res.status(400).send('invalid');
     // ★保存する名前の拡張子は、実体（キー）の拡張子にそろえる（名前だけ .exe などにさせない）
     const name = _attachName(req.query.n, `file.${ext}`);
-    res.redirect(302, await r2.presignDownload(key, _attachExt(name) === ext ? name : `${name}.${ext}`));
+    const nameExt = (/\.([a-z0-9]{1,5})$/i.exec(name) || [])[1]?.toLowerCase();
+    res.redirect(302, await r2.presignDownload(key, nameExt === ext ? name : `${name}.${ext}`));
   } catch (e) {
     console.error('[r2] presign error:', e.message);
     res.status(500).send('error');
