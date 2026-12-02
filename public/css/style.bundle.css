@@ -7096,16 +7096,25 @@ body {
   white-space: nowrap;
 }
 
-/* 非公開のタスクは半透明（外に出ないことを示す）。
-   ★2026-12-02：編集中（管理者の .p-archive--editing）は半透明にしない（書いている文字が薄いと読みにくい）。
-     「非公開」の札は残す。プレビューとメンバーの閲覧は従来どおり半透明。
-     メンバーが自分のタスクを書く欄（.p-archive__inline-editor / __reflect--editing）も半透明にしない */
-.p-archive:not(.p-archive--editing) .p-archive__entry.is-unshared .p-archive__entry-title,
-.p-archive:not(.p-archive--editing) .p-archive__entry.is-unshared .p-archive__entry-meta,
-.p-archive:not(.p-archive--editing) .p-archive__entry.is-unshared .p-archive__content,
-.p-archive:not(.p-archive--editing) .p-archive__entry.is-unshared .p-archive__sub-summary,
-.p-archive:not(.p-archive--editing) .p-archive__entry.is-unshared .p-archive__reflect:not(.p-archive__reflect--editing) {
+/* 非公開のタスクは半透明（外に出ないことを示す。編集中・プレビュー・閲覧のどれでも）。
+   ★2026-12-03：そのタスクの欄にカーソルが入っている間（:focus-within）だけ不透明にする（書いている文字が薄いと読みにくい）。
+     「非公開」の札はそのまま。欄から離れたらまた半透明に戻る */
+.p-archive__entry.is-unshared .p-archive__entry-title,
+.p-archive__entry.is-unshared .p-archive__entry-meta,
+.p-archive__entry.is-unshared .p-archive__content,
+.p-archive__entry.is-unshared .p-archive__reflect,
+.p-archive__entry.is-unshared .p-archive__subs,
+.p-archive__entry.is-unshared .p-archive__inline-editor {
   opacity: .5;
+  transition: opacity var(--duration-fast);
+}
+.p-archive__entry.is-unshared:focus-within .p-archive__entry-title,
+.p-archive__entry.is-unshared:focus-within .p-archive__entry-meta,
+.p-archive__entry.is-unshared:focus-within .p-archive__content,
+.p-archive__entry.is-unshared:focus-within .p-archive__reflect,
+.p-archive__entry.is-unshared:focus-within .p-archive__subs,
+.p-archive__entry.is-unshared:focus-within .p-archive__inline-editor {
+  opacity: 1;
 }
 
 /* 編集モードのタスク名（その場で書き換える）。メニュー（⋮）の左いっぱいに広げる */
