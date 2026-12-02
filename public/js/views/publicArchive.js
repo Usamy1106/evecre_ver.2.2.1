@@ -11,7 +11,7 @@
 // ★文字は必ずエスケープする（_esc / linkifyText）。URL は https のものだけ（_url）
 
 import { OUTCOME_CHOICES, REFLECT_LABELS, EVENT_TYPES } from '../constants.js';
-import { formatEventPeriodLines, linkifyText, pillarCategoryOf } from '../utils.js';
+import { formatEventPeriodLines, linkifyText, pillarCategoryOf, fileKindLabel } from '../utils.js';
 import { pillarCharHtml } from '../pillarChars.js';
 import { Components } from '../components.js';
 
@@ -122,7 +122,7 @@ function _filesHtml(files) {
         <ul class="p-public-archive__files">
           ${list.map(f => `
           <li><a class="p-public-archive__file" href="${_esc(f.url)}" target="_blank" rel="noopener noreferrer">
-            <span class="p-public-archive__file-kind">PDF</span><span class="p-public-archive__file-name">${_esc(f.name || 'ファイル')}</span>
+            <span class="p-public-archive__file-kind">${_esc(fileKindLabel(f.name))}</span><span class="p-public-archive__file-name">${_esc(f.name || 'ファイル')}</span>
           </a></li>`).join('')}
         </ul>`;
 }

@@ -267,12 +267,39 @@ export const REFLECT_SKIP_MISSION_IDS = ['def-1', 'def-3'];
 export const SUBMISSION_TEXT_MAX = 4000;
 export const SUBMISSION_TEXT_COUNT_FROM = 3200;   // 上限の8割。これを超えたら「あと N 字」を出す
 export const SUBMISSION_TEXT_HINT = '目安は300字前後';
-export const SUBMISSION_MAX_IMAGES = 5;
+export const SUBMISSION_MAX_IMAGES = 10;
 
-// 添付ファイル（PDF）。画像とは別に数える。★server.js の SUBMISSION_MAX_FILES /
-//   SUBMISSION_FILE_MAX_BYTES と揃えること。10MB を超えて上げないこと（サーバーは 512MB）
-export const SUBMISSION_MAX_FILES      = 3;
-export const SUBMISSION_FILE_MAX_BYTES = 10 * 1024 * 1024;
+// 添付ファイル（PDF・Office・動画・音声・ZIP・.ai・.psd）。画像とは別に数える（2026-12-02 に 3 → 10・10MB → 100MB）。
+// ★server.js の SUBMISSION_MAX_FILES / SUBMISSION_FILE_MAX_BYTES と揃えること。
+// ★ファイルはブラウザから R2 へ直接送る（署名付き URL）。サーバーのメモリを通さないので 100MB まで上げられた。
+//   R2 バケットの CORS（このアプリのオリジンからの PUT）が要る。無いときは PDF 10MB までだけサーバー経由で送れる
+export const SUBMISSION_MAX_FILES      = 10;
+export const SUBMISSION_FILE_MAX_BYTES = 100 * 1024 * 1024;
+
+// 添付できるファイルの形式（拡張子 → 表示名・Content-Type）。★server.js の ATTACH_TYPES と同じ中身に保つこと
+//   （check:flocss が比べる）。画像（jpg / png / gif など）はここに入れない＝画像として本文に挟む。
+// ★.psd は type が image/… のことがあるので、画像より先にここで判定する（clearEditor.js の _attachExt）
+export const ATTACH_TYPES = {
+  pdf:  { label: 'PDF',  mime: 'application/pdf' },
+  doc:  { label: 'Word', mime: 'application/msword' },
+  docx: { label: 'Word', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+  ppt:  { label: 'PowerPoint', mime: 'application/vnd.ms-powerpoint' },
+  pptx: { label: 'PowerPoint', mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' },
+  xls:  { label: 'Excel', mime: 'application/vnd.ms-excel' },
+  xlsx: { label: 'Excel', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+  txt:  { label: 'テキスト', mime: 'text/plain; charset=utf-8' },
+  csv:  { label: 'CSV',  mime: 'text/csv; charset=utf-8' },
+  mp4:  { label: '動画', mime: 'video/mp4' },
+  mov:  { label: '動画', mime: 'video/quicktime' },
+  mp3:  { label: '音声', mime: 'audio/mpeg' },
+  m4a:  { label: '音声', mime: 'audio/mp4' },
+  wav:  { label: '音声', mime: 'audio/wav' },
+  zip:  { label: 'ZIP',  mime: 'application/zip' },
+  ai:   { label: 'Illustrator', mime: 'application/postscript' },
+  psd:  { label: 'Photoshop',   mime: 'image/vnd.adobe.photoshop' },
+};
+// ファイルを選ぶ画面に出す形式（画像＋上の添付）
+export const ATTACH_ACCEPT = ['image/*', ...Object.keys(ATTACH_TYPES).map(e => '.' + e)].join(',');
 
 // ===== 完了後の振り返り：成否の選択肢 =====
 // ★絵（art）はここ1箇所だけに置く。モジュール側・CSS の content に直書きしないこと。

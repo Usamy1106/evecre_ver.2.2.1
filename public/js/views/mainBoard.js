@@ -3,7 +3,7 @@ import { state } from '../state.js';
 import { Components } from '../components.js';
 import { staggerClass } from '../motion.js';
 import { getSortedMissions, bindMissionInteractions } from '../modals/mission.js';
-import { LABEL_CONFIG, PROPOSAL_CHARACTERS, REFLECT_LABELS, REFLECT_SKIP_MISSION_IDS, OUTCOME_CHOICES, EVENT_TYPES } from '../constants.js';
+import { LABEL_CONFIG, PROPOSAL_CHARACTERS, REFLECT_LABELS, REFLECT_SKIP_MISSION_IDS, OUTCOME_CHOICES, EVENT_TYPES, ATTACH_ACCEPT } from '../constants.js';
 import { characterFigureHtml, sleepBubbleHtml } from '../character.js';
 import { calculateDaysLeft, formatEventPeriodLines, getArchiveSummary, getArchiveVenue, todayStr, submissionImages, submissionText, submissionSegments, getEventMainVisual, linkifyText, richTextHtml, getPillars, pillarIdsOf, pillarCategoryOf, canPromptPublicBasic, labelClearedStats, reflectShowsStruggle, goalQuestSteps, GOAL_SUMMARY_ID, isInitialTask, isAfterEventDates, taskReflectionCounts, archiveLastUpdated, taskShareState, countPublishableReflections } from '../utils.js';
 import { redirectGoalQuest } from '../goalQuest.js';
@@ -1998,9 +1998,9 @@ function _archiveSubmissionEditHtml(p, m, cd, userId) {
           data-placeholder="提出内容"${m.id === PURPOSE_MISSION_ID ? ' data-text-only' : ''}></div>
         ${m.id === PURPOSE_MISSION_ID ? '' : `
         ${editorFormatButtonsHtml()}
-        <label class="c-editor-field__pick" aria-label="画像・PDF を追加">
+        <label class="c-editor-field__pick" aria-label="画像・ファイルを追加">
           <span class="c-icon" style="--icon:url('/images/icon/icon-image.svg');--icon-size:20px" aria-hidden="true"></span>
-          <input type="file" class="u-hidden" accept="image/*,application/pdf" multiple onchange="window._app.handleImageSelect(this)">
+          <input type="file" class="u-hidden" accept="${ATTACH_ACCEPT}" multiple onchange="window._app.handleImageSelect(this)">
         </label>`}
       </div>
       <p class="p-archive__save-status" data-save-status></p>

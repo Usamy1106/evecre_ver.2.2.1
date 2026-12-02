@@ -80,12 +80,46 @@ const SUBMISSION_MAX_BYTES = 2 * 1024 * 1024;  // 2MB（ミッション提出物
 // 1つの提出に添えられる画像の枚数。★public/js/constants.js の SUBMISSION_MAX_IMAGES と揃えること
 // ★画像は1枚ずつ POST /api/events/:id/submission-images で送る。完了にまとめて載せないこと
 //   （express.json の上限 5MB に 2MB の dataURL は2枚しか入らない）
-const SUBMISSION_MAX_IMAGES = 5;
-// 添付ファイル（PDF）。★public/js/constants.js の SUBMISSION_MAX_FILES / SUBMISSION_FILE_MAX_BYTES と揃えること
-// ★10MB を超えて上げないこと（サーバーは 512MB。1回の送信でこの大きさを一時的に抱える）
-const SUBMISSION_MAX_FILES      = 3;
-const SUBMISSION_FILE_MAX_BYTES = 10 * 1024 * 1024;
-const IMAGE_DATA_URL_RE    = /^data:image\/(png|jpeg|jpg|webp);base64,/;
+const SUBMISSION_MAX_IMAGES = 10;
+// 添付ファイル。★public/js/constants.js の SUBMISSION_MAX_FILES / SUBMISSION_FILE_MAX_BYTES と揃えること
+// ★2026-12-02 から、ファイルはブラウザから R2 へ直接送る（POST …/submission-files/sign で署名付き URL を渡す）。
+//   サーバーのメモリを通らないので 100MB まで。旧経路（PDF をサーバー経由で送る）は SUBMISSION_PDF_RELAY_MAX_BYTES まで
+const SUBMISSION_MAX_FILES      = 10;
+const SUBMISSION_FILE_MAX_BYTES = 100 * 1024 * 1024;
+const SUBMISSION_PDF_RELAY_MAX_BYTES = 10 * 1024 * 1024;
+// 添付できる形式（拡張子 → Content-Type）。★public/js/constants.js の ATTACH_TYPES と同じ中身に保つこと（check:flocss が比べる）
+// ★Content-Type はここで決めて署名に入れる（送る側が text/html などに変えられない）。
+//   HTML・SVG・JS のようにブラウザが中身を実行しうる形式を足さないこと（R2 の公開 URL でそのまま開ける）
+const ATTACH_TYPES = {
+  pdf:  'application/pdf',
+  doc:  'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ppt:  'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  xls:  'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  txt:  'text/plain; charset=utf-8',
+  csv:  'text/csv; charset=utf-8',
+  mp4:  'video/mp4',
+  mov:  'video/quicktime',
+  mp3:  'audio/mpeg',
+  m4a:  'audio/mp4',
+  wav:  'audio/wav',
+  zip:  'application/zip',
+  ai:   'application/postscript',
+  psd:  'image/vnd.adobe.photoshop',
+};
+/** ファイル名・キーの拡張子（ATTACH_TYPES にあるものだけ。無ければ null） */
+function _attachExt(name) {
+  const m = /\.([a-z0-9]{1,5})$/i.exec(String(name || ''));
+  const ext = m ? m[1].toLowerCase() : null;
+  return ext && Object.prototype.hasOwnProperty.call(ATTACH_TYPES, ext) ? ext : null;
+}
+/** 表示・ダウンロードに使う名前（制御文字を落として 120 字まで） */
+function _attachName(name, fallback) {
+  return String(name || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120) || fallback;
+}
+const IMAGE_DATA_URL_RE    = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/;
 
 // PUT /api/data の処理時間がこれを超えたら警告ログを出す（接続待ち・スロークエリの検知用）
 const SLOW_SAVE_WARN_MS = 500;
@@ -1040,7 +1074,7 @@ function _sanitizeSubmissionImages(eventId, raw) {
 
 /**
  * 提出物の files（添付 PDF）を検証する。[{ url, name, size, thumb }]
- * ★url は「このイベント用に R2 へ置いた PDF」（submissions/<eventId>/file_*.pdf）だけ。
+ * ★url は「このイベント用に R2 へ置いた添付」（submissions/<eventId>/file_*.<拡張子>）だけ。
  *   thumb（1ページ目の絵）は提出画像と同じ扱い（submissions/<eventId>/ の R2 URL）か null。
  * ★name は表示とダウンロード時の名前にしか使わない。制御文字を落とし、長さを切る。
  * @returns {{ files: object[] } | { error: string }}
@@ -1053,14 +1087,16 @@ function _sanitizeSubmissionFiles(eventId, raw) {
   const out = [];
   for (const f of raw) {
     if (!f || typeof f !== 'object') return { error: 'invalid_files' };
+    // ★url は「このイベント用に R2 へ置いた添付」（submissions/<eventId>/file_*.<ATTACH_TYPES の拡張子>）だけ
     const key = _r2KeyUnder(f.url, prefix + 'file_');
-    if (!key || !key.endsWith('.pdf')) return { error: 'invalid_files' };
+    const ext = key && _attachExt(key);
+    if (!ext) return { error: 'invalid_files' };
     let thumb = null;
     if (f.thumb) {
       if (!_r2KeyUnder(f.thumb, prefix)) return { error: 'invalid_files' };
       thumb = f.thumb;
     }
-    const name = String(f.name || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120) || 'document.pdf';
+    const name = _attachName(f.name, `file.${ext}`);
     const size = Math.max(0, Math.min(SUBMISSION_FILE_MAX_BYTES, Number(f.size) || 0));
     if (!out.some(x => x.url === f.url)) out.push({ url: f.url, name, size, thumb });
   }
@@ -3912,7 +3948,7 @@ app.post('/api/events/:id/submission-images', requireAuth, uploadLimiter, async 
     if (!r2.isConfigured())
       return res.status(503).json({ ok: false, error: '画像を保存できませんでした', code: 'storage_unavailable' });
 
-    const ext = dataUrl.startsWith('data:image/png') ? 'png' : 'jpg';
+    const ext = (/^data:image\/(png|webp|gif);/.exec(dataUrl) || [null, 'jpg'])[1];
     const key = `submissions/${p.id}/img_${r2.randomSuffix()}.${ext}`;
     const url = await r2.uploadDataUrl(dataUrl, key);
     res.json({ ok: true, url });
@@ -3926,13 +3962,46 @@ app.post('/api/events/:id/submission-images', requireAuth, uploadLimiter, async 
 // ★本文は JSON ではなく PDF そのもの（Content-Type: application/pdf）。dataURL にすると
 //   3割膨らみ、express.json の上限 5MB に 10MB の PDF が入らない。
 // ★上限を超えたら 413 を JSON で返す（express.raw の既定はエラーページ）。
-const _pdfBody = express.raw({ type: 'application/pdf', limit: SUBMISSION_FILE_MAX_BYTES });
+const _pdfBody = express.raw({ type: 'application/pdf', limit: SUBMISSION_PDF_RELAY_MAX_BYTES });
 function _readPdfBody(req, res, next) {
   _pdfBody(req, res, (err) => {
     if (err) {
       const tooLarge = err.type === 'entity.too.large';
       return res.status(tooLarge ? 413 : 400).json({ ok: false, error: tooLarge ? 'file_too_large' : 'invalid_file' });
+// 添付ファイルを R2 へ直接送るための署名付き URL を渡す（2026-12-02）。body { name, size }
+// ★ファイル本体はサーバーを通らない（ブラウザが R2 へ PUT する）。100MB の動画でもサーバーのメモリを食わない。
+// ★形式は拡張子で決め、Content-Type と大きさ（Content-Length）を署名に入れる（送る側が変えられない）。
+// ★キーはサーバーが決める（submissions/<eventId>/file_<乱数>.<拡張子>）。完了・保存の検査（_sanitizeSubmissionFiles）はこの形だけを通す。
+// ★R2 バケットに CORS（このアプリのオリジンからの PUT）が要る。無いとブラウザの PUT が失敗する
+//   （クライアントは PDF 10MB までなら下の旧経路に落とす）。
+app.post('/api/events/:id/submission-files/sign', requireAuth, uploadLimiter, async (req, res) => {
+  try {
+    const p = await eventStore.loadEvent(req.params.id);
+    if (!p) return res.status(404).json({ ok: false, error: 'project not found' });
+    if (!eventStore.isMember(p, req.user.id)) return res.status(403).json({ ok: false, error: 'forbidden' });
+    if (eventStore.isViewOnly(p, req.user.id))
+      return res.status(403).json({ ok: false, error: '閲覧のみのロールでは操作できません' });
+
+    const ext = _attachExt(req.body?.name);
+    if (!ext) return res.status(400).json({ ok: false, error: 'unsupported_type' });
+    const size = Number(req.body?.size);
+    if (!Number.isSafeInteger(size) || size <= 0) return res.status(400).json({ ok: false, error: 'invalid_file' });
+    if (size > SUBMISSION_FILE_MAX_BYTES) return res.status(413).json({ ok: false, error: 'file_too_large' });
+    if (!r2.isConfigured())
+      return res.status(503).json({ ok: false, error: 'ファイルを保存できませんでした', code: 'storage_unavailable' });
+
+    const contentType = ATTACH_TYPES[ext];
+    const key = `submissions/${p.id}/file_${r2.randomSuffix()}.${ext}`;
+    const uploadUrl = await r2.presignUpload(key, contentType, size);
+    res.json({ ok: true, uploadUrl, url: r2.publicUrlOf(key), contentType });
+  } catch (e) {
+    console.error('[r2] presign upload error:', e.message);
+    res.status(500).json({ ok: false, error: 'ファイルを保存できませんでした' });
+  }
+});
+
     }
+// ★2026-12-02 から旧経路（R2 へ直接送れなかったときの予備。PDF・SUBMISSION_PDF_RELAY_MAX_BYTES まで）。
     next();
   });
 }
@@ -3969,10 +4038,12 @@ app.get('/api/events/:id/files/download', requireAuth, async (req, res) => {
     if (!eventStore.isMember(p, req.user.id)) return res.status(403).send('forbidden');
     const url = String(req.query.u || '');
     const key = _r2KeyUnder(url, `submissions/${p.id}/file_`);
-    if (!key || !key.endsWith('.pdf') || !r2.isConfigured())
+    const ext = key && _attachExt(key);
+    if (!ext || !r2.isConfigured())
       return res.status(400).send('invalid');
-    const name = String(req.query.n || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120) || 'document.pdf';
-    res.redirect(302, await r2.presignDownload(key, /\.pdf$/i.test(name) ? name : `${name}.pdf`));
+    // ★保存する名前の拡張子は、実体（キー）の拡張子にそろえる（名前だけ .exe などにさせない）
+    const name = _attachName(req.query.n, `file.${ext}`);
+    res.redirect(302, await r2.presignDownload(key, _attachExt(name) === ext ? name : `${name}.${ext}`));
   } catch (e) {
     console.error('[r2] presign error:', e.message);
     res.status(500).send('error');

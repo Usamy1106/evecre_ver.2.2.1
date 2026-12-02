@@ -983,6 +983,27 @@ ok('<br> を含まないコーチマークは esc したまま',
   R('public/js/modals/coachMark.js').includes('${_esc(o.title)}') &&
   !/title:\s*'[^']*<br>/.test(R('public/js/onboardingIntro.js')));
 
+// ---- 添付ファイル（2026-12-02）：クライアントとサーバーの形式・上限をそろえる
+{
+  const srv = R('server.js'), cst = R('public/js/constants.js');
+  const num = (src, n) => { const m = new RegExp(`const ${n}\\s*=\\s*([\\d\\s*]+);`).exec(src); return m ? Function(`return ${m[1]}`)() : NaN; };
+  for (const n of ['SUBMISSION_MAX_IMAGES', 'SUBMISSION_MAX_FILES', 'SUBMISSION_FILE_MAX_BYTES']) {
+    ok(`★${n} がクライアントとサーバーで同じ`, num(srv, n) === num(cst, n) && !Number.isNaN(num(srv, n)), `${num(cst, n)} / ${num(srv, n)}`);
+  }
+  const block = (src) => { const m = /const ATTACH_TYPES = \{([\s\S]*?)\n\};/.exec(src); return m ? m[1] : ''; };
+  const srvMap = Object.fromEntries([...block(srv).matchAll(/^\s*(\w+):\s*'([^']+)'/gm)].map(x => [x[1], x[2]]));
+  const cstMap = Object.fromEntries([...block(cst).matchAll(/^\s*(\w+):\s*\{[^}]*mime:\s*'([^']+)'/gm)].map(x => [x[1], x[2]]));
+  ok('★ATTACH_TYPES（拡張子と Content-Type）がクライアントとサーバーで同じ',
+    Object.keys(srvMap).length > 0 && JSON.stringify(Object.entries(srvMap).sort()) === JSON.stringify(Object.entries(cstMap).sort()),
+    `server ${Object.keys(srvMap).join(',')} / client ${Object.keys(cstMap).join(',')}`);
+  ok('★添付の形式にブラウザが実行しうるもの（html / svg / js / xml）を入れていない',
+    !Object.keys(srvMap).some(e => /^(html?|svg|js|mjs|xml|xhtml)$/.test(e)) && !Object.values(srvMap).some(t => /html|svg|javascript|\/xml|\+xml/.test(t)));
+  ok('★R2 への直接アップロードは Content-Type と Content-Length を署名に入れる',
+    /signableHeaders:\s*new Set\(\['content-type',\s*'content-length'\]\)/.test(R('lib/r2.js')));
+  ok('★サーバー経由の PDF は 10MB まで（100MB をメモリに読まない）',
+    /express\.raw\(\{\s*type:\s*'application\/pdf',\s*limit:\s*SUBMISSION_PDF_RELAY_MAX_BYTES\s*\}\)/.test(srv));
+}
+
 // ------------------------------------------------------ [C] 完了条件
 section('[C] 完了条件');
 
