@@ -26,17 +26,17 @@
   padding-bottom: var(--space-10);
 }
 
-.p-archive > * + * {
+.p-archive>*+* {
   margin-top: var(--space-6);
 }
 
 /* ★ヘッダー画像は上部（.p-archive__head）のすぐ下に付ける（2026-11-26。背景が見えるのは左右だけ）。
    プレビュー中の帯があるときは、帯と画像のあいだだけ少し空ける */
-.p-archive > .p-archive__columns {
+.p-archive>.p-archive__columns {
   margin-top: 0;
 }
 
-.p-archive > .p-archive__preview-note + .p-archive__columns {
+.p-archive>.p-archive__preview-note+.p-archive__columns {
   margin-top: var(--space-3);
 }
 
@@ -47,12 +47,12 @@
   container-type: inline-size;
 }
 
-.p-archive__main-col > * + * {
+.p-archive__main-col>*+* {
   margin-top: var(--space-6);
 }
 
 /* ★ヘッダー画像と白い紙は1枚につなげる（2026-11-26）。画像は紙と同じ幅で、上の角だけ丸める */
-.p-archive__main-col > .p-archive__doc {
+.p-archive__main-col>.p-archive__doc {
   margin-top: 0;
   border-top-left-radius: 0;
   border-top-right-radius: 0;
@@ -185,7 +185,6 @@
   align-items: center;
   justify-content: center;
   margin-inline: var(--space-4);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   overflow: hidden;
   aspect-ratio: 3 / 2;
   background-color: var(--button-secondary);
@@ -259,7 +258,7 @@
   box-shadow: var(--shadow-sm);
 }
 
-.p-archive__doc > * + * {
+.p-archive__doc>*+* {
   margin-top: var(--space-10);
 }
 
@@ -480,7 +479,7 @@
   background-color: var(--button-secondary);
 }
 
-.p-archive__intro > * + * {
+.p-archive__intro>*+* {
   margin-top: var(--space-4);
 }
 
@@ -531,7 +530,7 @@
 }
 
 /* 値の右端にアイコン（編集中）。★値は伸ばして、アイコンを右端に寄せる */
-.p-archive__fact-value--with-icon > :first-child {
+.p-archive__fact-value--with-icon> :first-child {
   flex: 0 1 auto;
   min-width: 0;
 }
@@ -637,7 +636,7 @@
 }
 
 /* ⑤ タスクごとの内容 */
-.p-archive__section + .p-archive__section {
+.p-archive__section+.p-archive__section {
   margin-top: var(--space-10);
 }
 
@@ -665,7 +664,7 @@
   scroll-margin-top: calc(var(--board-stack-h, 0px) + var(--archive-head-h, 120px));
 }
 
-.p-archive__entry + .p-archive__entry {
+.p-archive__entry+.p-archive__entry {
   border-top: 1px solid var(--color-border);
 }
 
@@ -682,6 +681,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .p-archive__entry.is-landing,
   .p-archive__stat-value.is-bump {
     animation: none;
@@ -719,7 +719,8 @@
 .p-archive__unshared-tag {
   flex-shrink: 0;
   margin-top: 4px;
-  margin-right: auto;   /* タスク名のすぐ右に置き、メニュー（⋮）は右端へ */
+  margin-right: auto;
+  /* タスク名のすぐ右に置き、メニュー（⋮）は右端へ */
   padding: 1px var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -929,7 +930,7 @@
 }
 
 /* 振り返りをその場で書く */
-.p-archive__reflect--editing > * + * {
+.p-archive__reflect--editing>*+* {
   margin-top: var(--space-3);
 }
 
@@ -938,7 +939,7 @@
 }
 
 /* 入力欄のまとまり（未記入のときは成否を選ぶまで隠す。u-hidden） */
-.p-archive__reflect-fields > * + * {
+.p-archive__reflect-fields>*+* {
   margin-top: var(--space-3);
 }
 
@@ -987,7 +988,7 @@
   justify-content: center;
 }
 
-.p-archive__outcome-art > img {
+.p-archive__outcome-art>img {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -1209,7 +1210,7 @@
   border-radius: var(--radius-lg);
   color: var(--color-text-muted);
   transition: border-color var(--duration-fast) var(--ease),
-              color var(--duration-fast) var(--ease);
+    color var(--duration-fast) var(--ease);
 }
 
 @media (any-hover: hover) {
@@ -1245,7 +1246,7 @@
   background-color: var(--color-bg);
 }
 
-.p-archive__reflect-row + .p-archive__reflect-row {
+.p-archive__reflect-row+.p-archive__reflect-row {
   margin-top: var(--space-2);
 }
 
@@ -1327,7 +1328,7 @@
   gap: var(--space-2);
 }
 
-.p-reflect-edit__actions > * {
+.p-reflect-edit__actions>* {
   flex: 1;
 }
 
@@ -1428,7 +1429,7 @@
 }
 
 /* 概要（def-3）に画像・PDF・書式があるとき（記録と同じ描き方。ここでは直さない） */
-.p-archive__summary--rich > * + * {
+.p-archive__summary--rich>*+* {
   margin-top: var(--space-2);
 }
 
