@@ -3817,8 +3817,10 @@ app.patch('/api/events/:id/missions/:mid/reflection', requireAuth, async (req, r
 
     const sub = await submissionStore.getSubmission(p.id, key);
     if (!sub) return res.status(404).json({ ok: false, error: '提出物が見つかりません' });
-    if (!canMgr && sub.submittedBy !== req.user.id) {
-      return res.status(403).json({ ok: false, error: '編集できるのは提出した本人と管理者だけです' });
+    // ★2026-12-02：担当者も直せる（個別完了は上で自分ぶんに絞っている）。PATCH …/submission と同じ判定
+    if (!canMgr && sub.submittedBy !== req.user.id
+        && (m.individualClear || !_resolveAssigneeIds(m).includes(req.user.id))) {
+      return res.status(403).json({ ok: false, error: '編集できるのは完了した人・担当者・管理者だけです' });
     }
 
     // ★検証は完了時と同じ関数を通す（200字で切る／shareable は本文があるときだけ true）。
@@ -3873,8 +3875,11 @@ app.patch('/api/events/:id/missions/:mid/submission', requireAuth, async (req, r
     const p = await eventStore.loadEvent(req.params.id);
     if (!p) return res.status(404).json({ ok: false, error: 'project not found' });
     if (!eventStore.isMember(p, req.user.id)) return res.status(403).json({ ok: false, error: 'forbidden' });
-    if (!eventStore.canManage(p, req.user.id))
-      return res.status(403).json({ ok: false, error: '提出内容を直せるのは管理者だけです', code: 'no_manage_permission' });
+    // ★2026-12-02：管理者でなくても、完了した本人とそのタスクの担当者は直せる（閲覧のみのロールは不可）。
+    //   個別完了は自分ぶんだけ。クライアント（mainBoard.js の _memberCanEditSub）と同じ判定に保つこと
+    const canMgr = eventStore.canManage(p, req.user.id);
+    if (!canMgr && eventStore.isViewOnly(p, req.user.id))
+      return res.status(403).json({ ok: false, error: '閲覧のみのロールでは操作できません' });
 
     const mid = req.params.mid;
     const m = _missionToFlat(p.missions?.[mid], mid);
@@ -3883,10 +3888,15 @@ app.patch('/api/events/:id/missions/:mid/submission', requireAuth, async (req, r
     if (m.individualClear) {
       const target = req.body?.targetUserId;
       if (typeof target !== 'string' || !target) return res.status(400).json({ ok: false, error: 'targetUserId が必要です' });
+      if (!canMgr && target !== req.user.id)
+        return res.status(403).json({ ok: false, error: '直せるのは自分の提出だけです', code: 'not_owner' });
       key = `${mid}_u_${target}`;
     }
     const prev = await submissionStore.getSubmission(p.id, key);
     if (!prev) return res.status(404).json({ ok: false, error: '提出物が見つかりません' });
+    if (!canMgr && !m.individualClear
+        && prev.submittedBy !== req.user.id && !_resolveAssigneeIds(m).includes(req.user.id))
+      return res.status(403).json({ ok: false, error: '直せるのは完了した人・担当者・管理者だけです', code: 'not_owner' });
 
     const imgs = _sanitizeSubmissionImages(p.id, req.body?.images);
     if (imgs.error) return res.status(400).json({ ok: false, error: imgs.error });
@@ -3958,16 +3968,6 @@ app.post('/api/events/:id/submission-images', requireAuth, uploadLimiter, async 
   }
 });
 
-// 添付ファイル（PDF）を1つアップロードして URL を返す（完了の前に、1つずつ呼ばれる）。
-// ★本文は JSON ではなく PDF そのもの（Content-Type: application/pdf）。dataURL にすると
-//   3割膨らみ、express.json の上限 5MB に 10MB の PDF が入らない。
-// ★上限を超えたら 413 を JSON で返す（express.raw の既定はエラーページ）。
-const _pdfBody = express.raw({ type: 'application/pdf', limit: SUBMISSION_PDF_RELAY_MAX_BYTES });
-function _readPdfBody(req, res, next) {
-  _pdfBody(req, res, (err) => {
-    if (err) {
-      const tooLarge = err.type === 'entity.too.large';
-      return res.status(tooLarge ? 413 : 400).json({ ok: false, error: tooLarge ? 'file_too_large' : 'invalid_file' });
 // 添付ファイルを R2 へ直接送るための署名付き URL を渡す（2026-12-02）。body { name, size }
 // ★ファイル本体はサーバーを通らない（ブラウザが R2 へ PUT する）。100MB の動画でもサーバーのメモリを食わない。
 // ★形式は拡張子で決め、Content-Type と大きさ（Content-Length）を署名に入れる（送る側が変えられない）。
@@ -4000,8 +4000,18 @@ app.post('/api/events/:id/submission-files/sign', requireAuth, uploadLimiter, as
   }
 });
 
-    }
+// 添付ファイル（PDF）を1つアップロードして URL を返す（完了の前に、1つずつ呼ばれる）。
 // ★2026-12-02 から旧経路（R2 へ直接送れなかったときの予備。PDF・SUBMISSION_PDF_RELAY_MAX_BYTES まで）。
+// ★本文は JSON ではなく PDF そのもの（Content-Type: application/pdf）。dataURL にすると
+//   3割膨らみ、express.json の上限 5MB に 10MB の PDF が入らない。
+// ★上限を超えたら 413 を JSON で返す（express.raw の既定はエラーページ）。
+const _pdfBody = express.raw({ type: 'application/pdf', limit: SUBMISSION_PDF_RELAY_MAX_BYTES });
+function _readPdfBody(req, res, next) {
+  _pdfBody(req, res, (err) => {
+    if (err) {
+      const tooLarge = err.type === 'entity.too.large';
+      return res.status(tooLarge ? 413 : 400).json({ ok: false, error: tooLarge ? 'file_too_large' : 'invalid_file' });
+    }
     next();
   });
 }

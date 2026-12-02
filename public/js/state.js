@@ -139,6 +139,14 @@ export const state = {
     return this.currentView === 'MAIN_BOARD' && this.mainBoardTab === 'ARCHIVE' && !this.archivePreview
       && this.canManageCurrentEvent();
   },
+  // アーカイブで「その場で書ける欄」があるか（保存待ちを流す・配線する判定に使う）。
+  // ★管理者は archiveEditing。管理者でないメンバーも、自分が完了した／担当のタスクの提出内容と振り返りは書ける（2026-12-02）。
+  //   閲覧のみ・オブザーバーは書けない。どのタスクを書けるかは mainBoard.js の _memberCanEditSub
+  get archiveInlineActive() {
+    if (this.archiveEditing) return true;
+    return this.currentView === 'MAIN_BOARD' && this.mainBoardTab === 'ARCHIVE'
+      && !this.canManageCurrentEvent() && !this.isViewOnlyCurrentEvent() && !this.isObserverCurrentEvent();
+  },
   editingMissionId: null,
   draftEvent: newDraftEvent(),   // イベント作成フローの下書き。リセットは state.resetDraftEvent()
   draftMission: { title: '', labels: [], priority: 0, dates: [], clearFormat: 'text', note: '' },
@@ -881,7 +889,7 @@ export const state = {
     //   （保存は欄ごとに自動。archiveInlineEdit.js）。保存待ちが無ければすぐ移る
     // ★archiveEditing は導出（getter）なので、保存し終えたあとの呼び直しは _archiveLeaveFlushed で素通りさせる
     //   （そうしないと同じ条件で永遠に呼び直す）
-    if (this.archiveEditing && !this._archiveLeaveFlushed) {
+    if (this.archiveInlineActive && !this._archiveLeaveFlushed) {
       if (this._leavingArchiveEdit) return;   // 保存中の連打は無視する
       this._leavingArchiveEdit = true;
       Promise.resolve(window._app?.finishArchiveEditing?.())

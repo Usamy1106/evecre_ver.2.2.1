@@ -288,8 +288,9 @@ export function renderMainBoard(container) {
     restoreArchiveSocialFocus();
     bindArchiveSocialOnce();
     refreshArchiveSocial(p);
-    if (state.archiveEditing) bindArchiveInlineEditing(container);
-    else bindArchivePreviewTap(container);
+    // ★管理者でないメンバーも、自分が完了した／担当のタスクの欄だけは書ける（state.archiveInlineActive）
+    if (state.archiveInlineActive) bindArchiveInlineEditing(container);
+    if (!state.archiveEditing) bindArchivePreviewTap(container);
     _focusArchiveMission();
   }
   // ★セグメンテッドコントロールのつまみを滑らせる（私の／みんなのやること・通知タブの絞り込み・アーカイブのプレビュー｜編集）
@@ -1934,9 +1935,22 @@ function _segmentsHtml(p, cd) {
   }).join('');
 }
 
+// 管理者でないメンバーが、この提出物をアーカイブで直せるか（2026-12-02）。
+// ★完了した本人とそのタスクの担当者。個別完了は自分ぶんだけ。閲覧のみ・オブザーバーは不可。
+//   サーバーの PATCH …/submission・…/reflection と同じ判定に保つこと。管理者は editing（全部書ける）なのでここは false
+function _memberCanEditSub(p, m, cd, userId) {
+  if (!cd || !state.archiveInlineActive || state.archiveEditing) return false;
+  const me = state.currentUser?.id;
+  if (!me) return false;
+  if (m.individualClear) return userId === me;
+  const assignees = [...(Array.isArray(m.assignees) ? m.assignees : []),
+    ...(m.assignee?.type === 'user' && m.assignee.userId ? [m.assignee.userId] : [])];
+  return cd.submittedBy === me || assignees.includes(me);
+}
+
 function _archiveSubmissionHtml(p, m, cd, editing, userId = null) {
   if (!cd) return '';
-  if (editing) return _archiveSubmissionEditHtml(p, m, cd, userId);
+  if (editing || _memberCanEditSub(p, m, cd, userId)) return _archiveSubmissionEditHtml(p, m, cd, userId);
   const canMgr = state.canManageCurrentEvent();
   // ★プレビュー中のタップは「上の『編集』で書けます」を出す（bindArchivePreviewTap）。値は「sub|ref:タスク:人」
   const tapKey = `${m.id}:${userId || ''}`;
