@@ -4867,6 +4867,12 @@ body {
   font-weight: normal;
 }
 
+/* 振り返りの欄にカーソルがある間は、中の非公開の文字（u-private-text）を不透明にする（2026-12-03）。
+   書いている文字が薄いと読みにくいため。左の線（非公開の目印）は残す。欄から離れたら半透明に戻る */
+.c-editor--reflect:focus .u-private-text {
+  opacity: 1;
+}
+
 /* ===== object/component/_rich-text.css ===== */
 /* ==========================================================================
    Object / Component / rich-text — 本文の見出し・箇条書き（書式の印 {{h}} / {{l}}。2026-11-07）
