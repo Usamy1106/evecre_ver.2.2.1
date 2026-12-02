@@ -630,6 +630,9 @@ function _imageNode(key, dataUrl) {
   //   空白がそのまま空行として描かれ、画像の上下に大きな隙間ができる（実際にそうなった）。
   span.innerHTML =
     `<img src="${_esc(dataUrl)}" class="c-editor__embed-img" alt="" draggable="false">`
+    + `<button type="button" data-embed-download class="c-editor__embed-download" aria-label="ダウンロード">`
+    + `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">`
+    + `<line x1="12" y1="4" x2="12" y2="15"></line><polyline points="7 10 12 15 17 10"></polyline><line x1="5" y1="20" x2="19" y2="20"></line></svg></button>`
     + `<button type="button" data-img-remove class="c-editor__embed-remove" aria-label="画像を外す">`
     + `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">`
     + `<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>`;
@@ -647,10 +650,42 @@ function _fileNode(key, name, size) {
   span.innerHTML =
     `<span class="c-editor__file-thumb"><span class="c-spinner c-spinner--sm"></span></span>`
     + `<span class="c-editor__file-name">📄 ${_esc(name)}<span class="c-editor__file-size">${_esc(formatFileSize(size))}</span></span>`
+    + `<button type="button" data-embed-download class="c-editor__embed-download" aria-label="ダウンロード">`
+    + `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">`
+    + `<line x1="12" y1="4" x2="12" y2="15"></line><polyline points="7 10 12 15 17 10"></polyline><line x1="5" y1="20" x2="19" y2="20"></line></svg></button>`
     + `<button type="button" data-img-remove class="c-editor__embed-remove" aria-label="ファイルを外す">`
     + `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">`
     + `<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>`;
   return span;
+}
+
+// 置いた画像・ファイルを保存する（2026-12-03）。
+// ★送信済み（url がある）ものはサーバーのダウンロード（署名付き URL へ転送・保存名つき）を通す。
+//   まだ送っていないものは手元の中身（File / dataURL）をそのまま保存する
+function _downloadEmbed(el, node) {
+  const item = node && _store(el).get(node.dataset.imgKey);
+  if (!item) return;
+  const isFile = node.dataset.kind === 'file';
+  const imgIndex = isFile ? 0 : [...el.querySelectorAll('[data-img-key]:not([data-kind="file"])')].indexOf(node) + 1;
+  const imgExt = (u) => (/\.(png|webp|gif)(\?|$)/i.exec(u || '') || /^data:image\/(png|webp|gif)/.exec(u || '') || [null, 'jpg'])[1].toLowerCase();
+  const name = isFile ? (item.name || 'file') : `画像${imgIndex || ''}.${imgExt(item.url || item.dataUrl)}`;
+  const a = document.createElement('a');
+  let revoke = null;
+  if (item.url && state.selectedEventId) {
+    a.href = api.submissionFileDownloadUrl(state.selectedEventId, item.url, name);
+  } else if (isFile && item.blob) {
+    a.href = revoke = URL.createObjectURL(item.blob);
+    a.download = name;
+  } else if (item.dataUrl) {
+    a.href = item.dataUrl;
+    a.download = name;
+  } else {
+    return;
+  }
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  if (revoke) setTimeout(() => URL.revokeObjectURL(revoke), 30000);
 }
 
 // 1ページ目の絵ができたら差し替える（描けなければ「PDF」の札）
@@ -667,6 +702,7 @@ function _fillFileThumb(node, thumb, name) {
 async function _insertAttach(el, file, at, onChange) {
   const key = `k${++_seq}`;
   const name = file.name || 'document.pdf';
+  const pdf = canThumb(name);
   const item = { kind: 'file', blob: file, name, size: file.size, thumbDataUrl: null, url: null, thumbUrl: null };
   _store(el).set(key, item);
   const node = _fileNode(key, item.name, item.size);
@@ -702,7 +738,6 @@ export async function insertFiles(el, files, range, onChange) {
   let fileRoom = SUBMISSION_MAX_FILES  - fileCount(el);
   if (images.length > Math.max(0, imgRoom)) {
     _toast(imgRoom <= 0 ? `画像は${SUBMISSION_MAX_IMAGES}枚までです` : `画像は${SUBMISSION_MAX_IMAGES}枚までです。先頭の${imgRoom}枚だけ追加しました`);
-  const pdf = canThumb(name);
   }
   if (pdfs.length > Math.max(0, fileRoom)) {
     _toast(fileRoom <= 0 ? `ファイルは${SUBMISSION_MAX_FILES}個までです` : `ファイルは${SUBMISSION_MAX_FILES}個までです。先頭の${fileRoom}個だけ追加しました`);
@@ -1070,6 +1105,16 @@ export function bindClearEditor(el, { onChange } = {}) {
   // 置いた画像を指（マウス）で掴んで動かす
   _bindImageDrag(el, onChange);
 
+  // 画像・ファイルのダウンロード（2026-12-03）
+  el.addEventListener('click', (e) => {
+    const btn = e.target.closest?.('[data-embed-download]');
+    if (!btn || !_inside(el, btn)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const node = btn.closest('[data-img-key]');
+    _downloadEmbed(el, node);
+  });
+
   // 画像の×
   el.addEventListener('click', (e) => {
     const btn = e.target.closest?.('[data-img-remove]');
@@ -1144,7 +1189,7 @@ function _bindImageDrag(el, onChange) {
 
   el.addEventListener('pointerdown', (e) => {
     const item = e.target.closest?.('[data-img-key]');
-    if (!item || !_inside(el, item) || e.target.closest('[data-img-remove]')) return;
+    if (!item || !_inside(el, item) || e.target.closest('[data-img-remove], [data-embed-download]')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.pointerType === 'mouse') e.preventDefault();   // 文字の選択を始めさせない
 
@@ -1170,7 +1215,7 @@ function _bindImageDrag(el, onChange) {
       const ghost = item.cloneNode(true);
       ghost.removeAttribute('data-img-key');
       ghost.removeAttribute('contenteditable');
-      ghost.querySelector('[data-img-remove]')?.remove();
+      ghost.querySelectorAll('[data-img-remove], [data-embed-download]').forEach(b => b.remove());
       ghost.classList.add('c-editor__ghost');
       ghost.style.width  = `${box.width}px`;
       ghost.style.height = `${box.height}px`;
