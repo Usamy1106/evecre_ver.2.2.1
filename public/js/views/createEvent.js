@@ -12,7 +12,7 @@
 //   編集欄・招待ページの表示は残す。URL を入れる2つ（STEP 6・7）は、まず「はい／いいえ」で聞く
 //
 // 進捗の分母は 7（STEP 8 の招待リンクは「完了」扱いで分母から外す）。
-// STEP 4〜7 はすべてスキップ可能。STEP 2・3 は選んだ瞬間に次へ自動遷移する。
+// STEP 4〜7 はすべて入れなくても進める（STEP 4・5 は何も入れずに「次へ」。スキップのボタンは 2026-12-05 に廃止）。STEP 2・3 は選んだ瞬間に次へ自動遷移する。
 // イベントの説明（description）の入力欄は作成フローから外した。フィールド自体は
 // 残っており、イベント設定から編集できる（proposalEngine の detectCategory と
 // AI プロンプトが参照するため消してはいけない）。
@@ -234,8 +234,6 @@ export function renderCreateEventDates(container) {
           ${_steps(4, 'イベント作成（4/7）')}
           <button type="button" id="cp-dates-next" onclick="window._app.tryProceedFromDates()"
             class="c-button c-button--primary p-create-event__next" ${canNext ? '' : 'disabled'}>次へ</button>
-          <button type="button" onclick="window._app.skipStep('dates')"
-            class="p-create-event__skip">あとで決める</button>
           <button type="button" onclick="window._app.setView('CREATE_EVENT_SCALE')"
             class="c-button c-button--secondary p-create-event__back">戻る</button>
         </div>
@@ -423,8 +421,6 @@ export function renderCreateEventMotivation(container) {
     footer: `
       <button onclick="window._app.proceedFromMotivation()"
         class="c-button c-button--primary p-create-event__next">次へ</button>
-      <button onclick="window._app.skipStep('motivation')"
-        class="p-create-event__skip">スキップする</button>
       <button onclick="window._app.setView('CREATE_EVENT_DATES')"
         class="c-button c-button--secondary p-create-event__back">戻る</button>`,
   });
