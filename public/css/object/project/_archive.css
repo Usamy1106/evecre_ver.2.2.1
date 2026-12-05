@@ -840,6 +840,13 @@
   background-color: var(--color-surface);
 }
 
+/* ★アーカイブの欄（提出内容・振り返り）は中でスクロールさせない。長くても欄ごと伸ばして文書として続けて見せる（2026-12-05）。
+   メンバーが自分のタスクを直す欄（--editing が付かない）も同じ */
+.p-archive .c-editor {
+  max-height: none;
+  overflow-y: visible;
+}
+
 .p-archive--editing .c-editor:focus {
   border-color: var(--color-primary);
 }
