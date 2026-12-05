@@ -2058,7 +2058,6 @@ app.delete('/api/account', requireAuth, async (req, res) => {
     // ユーザーに紐づくデータを消去
     await pushStore.deleteByUserId(userId);
     await exploreStore.deleteForUser(userId);   // 公開ページのいいね・コメント（退会したら消す。2026-11-12 ユーザー決定）
-    await chatStore.forgetParticipant(userId);  // チャットしたことがある、の記録（通知の宛先。2026-12-05）
     await notifStore.clearAll(userId);
     await eventLogStore.deleteByUser(userId);
     await sessionStore.deleteAllForUser(userId);
