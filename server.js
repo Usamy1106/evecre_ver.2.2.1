@@ -1111,6 +1111,18 @@ function _sanitizeSubmissionFiles(eventId, raw) {
  * 残っているだけだが、どちらも書かれうるので両方見る。
  * @returns {string[]} 重複なしの userId 配列（担当者不在なら空）
  */
+/** チャットの通知用：担当者（個人の割り当て ∪ ロールで割り当てたときはそのロールを持つメンバー） */
+function _chatAssigneeIds(p, m) {
+  const ids = new Set(_resolveAssigneeIds(m));
+  if (m?.assignee?.type === 'role' && m.assignee.roleId) {
+    for (const mem of p.members || []) {
+      const roles = Array.isArray(mem.roles) && mem.roles.length ? mem.roles : [mem.role];
+      if (roles.includes(m.assignee.roleId)) ids.add(mem.userId);
+    }
+  }
+  return [...ids].filter(Boolean);
+}
+
 function _resolveAssigneeIds(m) {
   const ids = [];
   if (Array.isArray(m?.assignees)) ids.push(...m.assignees);
@@ -4291,9 +4303,8 @@ app.post('/api/events/:id/missions/:mid/chat', requireAuth, async (req, res) => 
     }, req.get('X-Client-Id') || null);
 
     // 通知：担当者 + 管理者権限 + チャット参加者（送信者自身は除外、メンバー限定）
-    const assigneeIds = Array.isArray(m.assignees) && m.assignees.length > 0
-      ? m.assignees
-      : (m.assignee?.type === 'user' ? [m.assignee.userId] : []);
+    // ★担当者はロールの割り当ても展開する（2026-12-05。以前はロールで割り当てたタスクでは、そのロールの人に届かなかった）
+    const assigneeIds = _chatAssigneeIds(p, m);
     const memberIds = new Set((p.members || []).map(x => x.userId));
     const targets = [...new Set([..._getManagerIds(p), ...assigneeIds, ...participants])]
       .filter(uid => uid !== req.user.id && memberIds.has(uid));
