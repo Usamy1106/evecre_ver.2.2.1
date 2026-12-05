@@ -1928,6 +1928,7 @@ function _segmentsHtml(p, cd) {
     if (seg.type === 'image') {
       return Components.SubmissionImage(seg.url, p.id, { cls: 'p-archive__content-image', priv: seg.private, index: seg.index });
     }
+    if (seg.type === 'imageRow') return Components.SubmissionImageRow(seg.items, p.id, { priv: seg.private });
     if (seg.type === 'file') return `<div class="${seg.private ? 'u-private-text ' : ''}p-archive__content-file">${Components.SubmissionFileCard(seg.file, p.id)}</div>`;
     // ★書式の印（太字・斜体・見出し・箇条書き・非公開）は richTextHtml が HTML にする。文字もそこでエスケープする。
     //   非公開の中の画像・PDF は seg.private（半透明。外へは出さない＝ lib/publicData.js）

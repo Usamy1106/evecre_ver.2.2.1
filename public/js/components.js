@@ -488,6 +488,13 @@ export const Components = {
       + `<span class="c-icon" style="--icon:url('/images/icon/icon-download.svg');--icon-size:18px" aria-hidden="true"></span></a></span>`;
   },
 
+  // 横並びの画像（2〜3枚。utils.js の submissionSegments の imageRow）。高さをそろえ、幅は縦横比のまま（--ar は initImageRowRatio）
+  SubmissionImageRow(items, eventId, { priv = false } = {}) {
+    return `<div class="c-image-row${priv ? ' u-private-text' : ''}">`
+      + (items || []).map(it => Components.SubmissionImage(it.url, eventId, { cls: 'c-image-row__img', index: it.index })).join('')
+      + '</div>';
+  },
+
   SubmissionFileCard(file, eventId) {
     const name = file?.name || 'document.pdf';
     const kind = fileKindLabel(name);
@@ -606,6 +613,20 @@ export const Components = {
  *
  * main.js の起動部から1回だけ呼ぶ。
  */
+/**
+ * 横並びの画像（Components.SubmissionImageRow）の縦横比を --ar に入れる（2026-12-05）。
+ * ★高さをそろえて幅を縦横比で分けるため（_image-row.css）。読み込むまでは等分。
+ * ★load はバブルしないのでキャプチャで受ける。main.js の起動部から1回だけ呼ぶ
+ */
+export function initImageRowRatio() {
+  document.addEventListener('load', (e) => {
+    const img = e.target;
+    if (img?.tagName !== 'IMG' || !img.closest('.c-image-row')) return;
+    if (!img.naturalWidth || !img.naturalHeight) return;
+    img.closest('.c-media-save')?.style.setProperty('--ar', (img.naturalWidth / img.naturalHeight).toFixed(4));
+  }, true);
+}
+
 export function initImageFallback() {
   document.addEventListener('error', (e) => {
     const img = e.target;

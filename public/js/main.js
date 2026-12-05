@@ -61,7 +61,7 @@ import { checkLeaderMotivationModal, openLeaderMotivationModal } from './modals/
 import { checkJoinWelcomeModal } from './modals/joinWelcomeModal.js';
 import { openJoinFormModal } from './modals/joinFormModal.js';
 import { SKILL_TAGS, detectWebhookKind } from './constants.js';
-import { Components, initImageFallback } from './components.js';
+import { Components, initImageFallback, initImageRowRatio } from './components.js';
 import { checkOnboarding } from './onboarding.js';
 import { checkIntro, abortIntroVisuals } from './onboardingIntro.js';
 import { checkGoalQuest } from './goalQuest.js';
@@ -1603,6 +1603,7 @@ _publicSiteUrl().then(url => {
   if (url && state.currentView === 'HOME') state.render();
 });
 initImageFallback();  // data-fallback を付けた画像の読み込み失敗を代替表示に差し替える
+initImageRowRatio();  // 横並びの画像の縦横比（高さをそろえる）
 initBrowserBack(state, window._app); // ブラウザ・端末の「戻る」をアプリの中の「戻る」につなぐ（browserBack.js）
 
 // ===== role="button" の要素を Enter / Space でも押せるようにする（2026-11-30）=====

@@ -205,7 +205,7 @@ export function initClearDraft(missionId, container) {
   // ★文章だけ。画像・PDF の印（{{image:N}} / {{file:N}}）は外す（下書きに入らないので、印だけ残ると宙に浮く）
   const snapshot = () => {
     const el      = editorEl();
-    const content = el ? readEditor(el).text.replace(/\{\{(image|file):\d+\}\}/g, '') : '';
+    const content = el ? readEditor(el).text.replace(/\{\{(image|file):\d+\}\}|\{\{r\}\}/g, '') : '';
     const checked = Array.from(document.querySelectorAll('[data-clear-checklist]')).map(cb => !!cb.checked);
     _clearDraft.save(missionId, { content, checked });
   };
