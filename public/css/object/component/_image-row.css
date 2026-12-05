@@ -1,0 +1,28 @@
+/* ==========================================================================
+   Object / Component / image-row — 提出内容の画像の横並び（2026-12-05）
+   使用箇所: public/js/components.js の Components.SubmissionImageRow
+             （アーカイブの記録・タスク詳細の提出内容。編集欄の中は c-editor__row＝_editor.css）
+   ★2〜3枚を1列に。高さをそろえ、幅は縦横比のまま（--ar ＝幅÷高さ。components.js の initImageRowRatio が入れる）。
+     列の端に余白を作らない
+   ▼ マークアップの場所: public/js/components.js（SubmissionImageRow）
+   ========================================================================== */
+
+.c-image-row {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.c-image-row > .c-media-save {
+  flex: var(--ar, 1) 1 0%;
+  min-width: 0;
+}
+
+.c-image-row__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg);
+}

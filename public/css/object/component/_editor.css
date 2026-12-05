@@ -4,7 +4,7 @@
              archiveInlineEdit.js（アーカイブの編集モードで、文書をその場で直す）
 
    c-editor-field … 編集欄と画像ボタンを重ねる入れ物
-   c-editor       … contenteditable の本体。__embed（画像・PDF の塊）/ __file / __ghost / __caret
+   c-editor       … contenteditable の本体。__embed（画像・PDF の塊）/ __row（画像の横並び）/ __file / __ghost / __caret
    ★文字は 16px 未満にしない（iOS がタップでズームし、戻せなくなる）
    ========================================================================== */
 
@@ -79,6 +79,38 @@
   max-height: 240px;
   border-radius: var(--radius-sm);
   object-fit: contain;
+}
+
+/* ── 画像は欄の幅いっぱい・横並びは3枚まで（2026-12-05）──
+   ★1枚だけの列は中央・幅 100%。横並び（.c-editor__row）は高さをそろえ、幅は縦横比のまま（--ar ＝幅÷高さ。clearEditor.js の _imageNode が入れる）。
+     どちらも欄の端に余白を作らない。PDF などのファイル（.c-editor__file）は従来どおり */
+.c-editor__embed:not(.c-editor__file) {
+  width: 100%;
+  margin-inline: auto;
+}
+
+.c-editor__embed:not(.c-editor__file) > .c-editor__embed-img {
+  width: 100%;
+  height: auto;
+  max-height: none;
+}
+
+/* 横並びの列。列の中の画像は幅を縦横比で分け合う（＝高さがそろう） */
+.c-editor__row {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+  margin: var(--space-2) 0;
+}
+
+.c-editor__row > .c-editor__embed {
+  flex: var(--ar, 1) 1 0%;
+  min-width: 0;
+  margin: 0;
+}
+
+.c-editor__row > .c-editor__embed > .c-editor__embed-img {
+  min-width: 0;
 }
 
 /* ×（外す）と、その左のダウンロード（2026-12-03）。同じ丸いボタン */

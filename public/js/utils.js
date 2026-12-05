@@ -186,6 +186,12 @@ export const IMAGE_MARK_RE = /\{\{image:(\d+)\}\}/g;
 export const FILE_MARK_RE  = /\{\{file:(\d+)\}\}/g;
 // 画像とファイルの印をまとめて拾う（並び順どおりに分けるため）
 const _EMBED_MARK_RE = /\{\{(image|file):(\d+)\}\}/g;
+// ★画像の横並び（2026-12-05）。2つの画像の印の間に {{r}} があれば「後ろの画像は前の画像と同じ列」。1列に3枚まで（IMAGE_ROW_MAX）。
+//   書くのは clearEditor.js の readEditor だけ。読むのは submissionSegments（imageRow にまとめる）と clearEditor.js の _renderMarked。
+//   ★文字として出さないよう stripInlineMarks も外す（サーバーは lib/publicData.js の _MARK_RE）
+export const ROW_JOIN_MARK = '{{r}}';
+export const IMAGE_ROW_MAX = 3;
+const _ROW_JOIN_RE = /\{\{r\}\}/g;
 
 // ===== 提出物の本文の書式（2026-09-28 太字・斜体／2026-11-07 見出し・箇条書き・非公開）=====
 // ★保存は文字＋印だけ（編集欄の HTML は保存しない＝XSS を出さない）。書式も印で持つ（画像の {{image:N}} と同じ形）：
@@ -208,7 +214,7 @@ const _INLINE_TAGS = {
 
 /** 書式の印を外した文字（抜粋・目的のボックスなど）。★中身は消さない（非公開テキストもアプリの中では見せる） */
 export function stripInlineMarks(text) {
-  return String(text ?? '').replace(_INLINE_MARK_RE, '');
+  return String(text ?? '').replace(_INLINE_MARK_RE, '').replace(_ROW_JOIN_RE, '');
 }
 
 /**
@@ -341,6 +347,7 @@ export function submissionSegments(cd) {
   //   画像・PDF は、非公開の中にあれば private: true（アプリでは半透明。外へは出さない＝ publicData.js）
   const open = { b: 0, i: 0, h: 0, l: 0, p: 0 };
   const pushText = (t) => {
+    t = t.replace(_ROW_JOIN_RE, '');
     // 画像・ファイルの前後の改行は、それ自体が区切りになるので落とす（★印をはさんでいても落とす）
     const s = t.replace(/^((?:\{\{\/?[bihlp]\}\})*)\n+/, '$1').replace(/\n+((?:\{\{\/?[bihlp]\}\})*)$/, '$1');
     const prefix = _INLINE_KEYS.filter(k => open[k] > 0).map(k => `{{${k}}}`).join('');
@@ -349,13 +356,23 @@ export function submissionSegments(cd) {
   };
   let last = 0;
   for (const mm of raw.matchAll(_EMBED_MARK_RE)) {
-    pushText(raw.slice(last, mm.index));
+    const between = raw.slice(last, mm.index);
+    pushText(between);
     last = mm.index + mm[0].length;
     const n = parseInt(mm[2], 10);
     const priv = open.p > 0;
     if (mm[1] === 'image') {
       const url = imgs[n - 1];
-      if (url && !usedI.has(n)) { out.push({ type: 'image', url, private: priv }); usedI.add(n); }
+      if (url && !usedI.has(n)) {
+        usedI.add(n);
+        const seg = { type: 'image', url, private: priv };
+        // 横並び：前が画像（か画像の列）で、間に文字が無く {{r}} があり、非公開かどうかが同じなら同じ列へ（3枚まで）
+        const prev = out[out.length - 1];
+        const join = between.includes(ROW_JOIN_MARK) && !stripInlineMarks(between).trim();
+        if (join && prev?.type === 'image' && prev.private === priv) out[out.length - 1] = { type: 'imageRow', private: priv, items: [prev, seg] };
+        else if (join && prev?.type === 'imageRow' && prev.private === priv && prev.items.length < IMAGE_ROW_MAX) prev.items.push(seg);
+        else out.push(seg);
+      }
     } else {
       const file = files[n - 1];
       if (file && !usedF.has(n)) { out.push({ type: 'file', file, private: priv }); usedF.add(n); }

@@ -415,6 +415,7 @@ function _fmtClearedContent(cd) {
     if (seg.type === 'image') {
       return Components.SubmissionImage(seg.url, state.selectedEventId, { cls: 'p-mission-detail__cleared-image', priv: seg.private, index: seg.index });
     }
+    if (seg.type === 'imageRow') return Components.SubmissionImageRow(seg.items, state.selectedEventId, { priv: seg.private });
     if (seg.type === 'file') return `<div class="${seg.private ? 'u-private-text ' : ''}p-mission-detail__cleared-file">${Components.SubmissionFileCard(seg.file, state.selectedEventId)}</div>`;
     // ★リンクにするのは http(s) の URL だけ（javascript: などを href にしない。サーバーも同じ規則で text に落とす）
     if ((cd.format === 'link' || cd.format === 'url') && /^https?:\/\/\S+$/i.test(String(seg.text || '').trim())) {

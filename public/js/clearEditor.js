@@ -32,7 +32,7 @@ import { SUBMISSION_MAX_IMAGES, SUBMISSION_MAX_FILES, SUBMISSION_FILE_MAX_BYTES,
 import { renderFileThumb, canThumb } from './fileThumb.js';
 import { state } from './state.js';
 import { api } from './api.js';
-import { formatFileSize, submissionImages, submissionFiles, stripInlineMarks, attachExt, fileKindLabel } from './utils.js';
+import { formatFileSize, submissionImages, submissionFiles, stripInlineMarks, attachExt, fileKindLabel, ROW_JOIN_MARK, IMAGE_ROW_MAX } from './utils.js';
 
 // 本文の中の画像・添付ファイル（PDF）の印。★utils.js の IMAGE_MARK_RE / FILE_MARK_RE と同じ形に保つこと
 // ★編集欄の中の塊は、画像も PDF も data-img-key を持つ（並べ替え・×・差し込み先の判定を共通にするため）。
@@ -228,7 +228,11 @@ export function readEditor(el = editorEl()) {
         pendingNewline = false;
         for (let k = open.length - 1; k >= 0; k--) if (open[k] !== 'p') out.push(`{{/${open[k]}}}`);
         if (n.dataset.kind === 'file') { fileKeys.push(n.dataset.imgKey); out.push(MARK_FILE(fileKeys.length)); }
-        else { keys.push(n.dataset.imgKey); out.push(MARK(keys.length)); }
+        else {
+          // 横並び（2026-12-05）：列の中の2枚目以降は「前の画像と同じ列」の印 {{r}} を前に置く
+          if (_isRow(n.parentElement) && n.previousElementSibling?.dataset?.imgKey) out.push(ROW_JOIN_MARK);
+          keys.push(n.dataset.imgKey); out.push(MARK(keys.length));
+        }
         for (const t of open) if (t !== 'p') out.push(`{{${t}}}`);
         continue;
       }
@@ -310,9 +314,11 @@ function _renderMarked(el, text, embedFor = () => null) {
   };
   const used = new Set();
   let last = 0;
-  for (const m of src.matchAll(/\{\{(\/?)([bihlp])\}\}|\{\{(image|file):(\d+)\}\}/g)) {
+  let lastEmbed = null, joinNext = false;   // 横並び：直前に置いた画像と、次の画像をその列に入れるか（{{r}}）
+  for (const m of src.matchAll(/\{\{(\/?)([bihlp])\}\}|\{\{(image|file):(\d+)\}\}|\{\{r\}\}/g)) {
     putText(src.slice(last, m.index));
     last = m.index + m[0].length;
+    if (m[0] === ROW_JOIN_MARK) { joinNext = true; continue; }
     if (m[2]) {
       const k = m[2];
       if (!m[1]) { count[k]++; continue; }
@@ -328,12 +334,27 @@ function _renderMarked(el, text, embedFor = () => null) {
     if (used.has(id)) continue;
     used.add(id);
     const node = embedFor(m[3], parseInt(m[4], 10));
-    if (!node) continue;
-    hostFor(count.p > 0 ? ['p'] : []).appendChild(node);
+    if (!node) { joinNext = false; continue; }
+    const host = hostFor(count.p > 0 ? ['p'] : []);
+    // ★直前の画像のすぐ後ろ（間に文字が無い・同じ入れ物）のときだけ同じ列に入れる。1列に IMAGE_ROW_MAX 枚まで
+    const prevRow = _isRow(lastEmbed?.parentElement) ? lastEmbed.parentElement : null;
+    const canJoin = joinNext && m[3] === 'image' && lastEmbed && lastEmbed.dataset.kind !== 'file'
+      && host.lastChild === (prevRow || lastEmbed)
+      && (!prevRow || prevRow.children.length < IMAGE_ROW_MAX);
+    if (canJoin) {
+      let row = prevRow;
+      if (!row) { row = _rowNode(); host.insertBefore(row, lastEmbed); row.appendChild(lastEmbed); }
+      row.appendChild(node);
+    } else {
+      host.appendChild(node);
+    }
+    lastEmbed = node;
+    joinNext = false;
   }
   putText(src.slice(last));
   // ★末尾が画像・PDF だと Safari がその後ろにカーソルを置けない。受け皿の改行を足す
-  if (el.lastChild?.dataset?.imgKey || el.lastChild?.lastChild?.dataset?.imgKey) el.appendChild(document.createElement('br'));
+  const isEmbedLike = (n) => !!(n?.dataset?.imgKey || _isRow(n));
+  if (isEmbedLike(el.lastChild) || isEmbedLike(el.lastChild?.lastChild)) el.appendChild(document.createElement('br'));
 }
 
 /** 本文（文字だけ）を編集欄に入れる。下書きの復元用。★HTML として解釈しない */
@@ -457,10 +478,10 @@ export function toggleLineMark(text, key) {
 export function togglePrivateMark(text) {
   const toks = [];
   let depth = 0;
-  for (const m of text.matchAll(/\{\{(\/?)p\}\}|\{\{\/?[bihl]\}\}|\{\{(?:image|file):\d+\}\}|[\s\S]/gu)) {
+  for (const m of text.matchAll(/\{\{(\/?)p\}\}|\{\{\/?[bihl]\}\}|\{\{(?:image|file):\d+\}\}|\{\{r\}\}|[\s\S]/gu)) {
     if (m[0] === '{{p}}') { depth++; continue; }
     if (m[0] === '{{/p}}') { depth = Math.max(0, depth - 1); continue; }
-    const zero = /^\{\{\/?[bihl]\}\}$/.test(m[0]) || m[0] === SEL_START || m[0] === SEL_END;
+    const zero = /^\{\{\/?[bihl]\}\}$/.test(m[0]) || m[0] === ROW_JOIN_MARK || m[0] === SEL_START || m[0] === SEL_END;
     toks.push({ raw: m[0], zero, priv: depth > 0 });
   }
   const si = toks.findIndex(t => t.raw === SEL_START);
@@ -635,7 +656,35 @@ function _imageNode(key, dataUrl) {
     + `<button type="button" data-img-remove class="c-editor__embed-remove" aria-label="画像を外す">`
     + `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">`
     + `<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>`;
+  // 横並びで高さをそろえるため、縦横比を --ar に持たせる（_editor.css の .c-editor__row）
+  const img = span.firstChild;
+  const setAr = () => { if (img.naturalWidth && img.naturalHeight) span.style.setProperty('--ar', (img.naturalWidth / img.naturalHeight).toFixed(4)); };
+  if (img.complete) setAr(); else img.addEventListener('load', setAr, { once: true });
   return span;
+}
+
+// ── 画像の横並び（2026-12-05）──────────────────────────────
+// ★列は span.c-editor__row（編集できない塊）。中に画像の塊を IMAGE_ROW_MAX 枚まで。PDF などのファイルは入れない。
+// ★保存は印 {{r}}（readEditor）。列に1枚しか残らなければ列を外す（_normalizeRows）
+const _isRow = (n) => !!n?.classList?.contains('c-editor__row');
+function _rowNode() {
+  const row = document.createElement('span');
+  row.className = 'c-editor__row';
+  row.contentEditable = 'false';
+  return row;
+}
+function _normalizeRows(el) {
+  el.querySelectorAll('.c-editor__row').forEach(row => {
+    const items = [...row.children].filter(c => c.dataset?.imgKey);
+    if (items.length >= 2) return;
+    if (items[0]) row.replaceWith(items[0]); else row.remove();
+  });
+}
+// 画像 item を target の左右に置く（同じ列にする）
+function _joinRow(item, target, side) {
+  let row = _isRow(target.parentElement) ? target.parentElement : null;
+  if (!row) { row = _rowNode(); target.parentNode.insertBefore(row, target); row.appendChild(target); }
+  row.insertBefore(item, side === 'left' ? target : target.nextSibling);
 }
 
 // PDF の塊。1ページ目の絵ができるまではくるくるを出す
@@ -779,7 +828,8 @@ export async function insertFiles(el, files, range, onChange) {
 //   どちらも「ここに置かれる」を同じ見た目で示すため。
 let _caretEl = null;
 function _showCaret(range) {
-  const rect = range && _caretRect(range);
+  // range のかわりに { left, top, height } を渡してもよい（画像の左右に置くときの線）
+  const rect = range && (typeof range.getClientRects === 'function' ? _caretRect(range) : range);
   if (!rect) { _hideCaret(); return; }
   if (!_caretEl || !_caretEl.isConnected) {
     _caretEl = document.createElement('div');
@@ -1119,6 +1169,7 @@ export function bindClearEditor(el, { onChange } = {}) {
     if (!btn || !_inside(el, btn)) return;
     e.preventDefault();
     btn.closest('[data-img-key]')?.remove();
+    _normalizeRows(el);
     _syncEmpty(el);
     onChange?.();
   });
@@ -1149,7 +1200,8 @@ function _reduceMotion() {
 // 画面上の点に対する「差し込み先」。画像の上なら、上半分＝その前／下半分＝その後ろ
 function _dropRangeAt(el, x, y, dragging) {
   const hit = document.elementFromPoint(x, y);
-  const img = hit?.closest?.('[data-img-key]');
+  // ★横並びの列は1つの塊として扱う（上半分＝列の前／下半分＝列の後ろ。列の中には文字の位置を作らない）
+  const img = hit?.closest?.('.c-editor__row') || hit?.closest?.('[data-img-key]');
   if (img && _inside(el, img)) {
     const r = document.createRange();
     const box = img.getBoundingClientRect();
@@ -1165,7 +1217,31 @@ function _dropRangeAt(el, x, y, dragging) {
     if (p) { r = document.createRange(); r.setStart(p.offsetNode, p.offset); r.collapse(true); }
   }
   if (!r || !_inside(el, r.startContainer) || (dragging && _inside(dragging, r.startContainer))) return null;
+  const inRow = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement)?.closest?.('.c-editor__row');
+  if (inRow && _inside(el, inRow)) {
+    const box = inRow.getBoundingClientRect();
+    r = document.createRange();
+    if (y < box.top + box.height / 2) r.setStartBefore(inRow); else r.setStartAfter(inRow);
+    r.collapse(true);
+  }
   return r;
+}
+
+// 画像を別の画像の左右に落とすとき（横並び。2026-12-05）。画像の左右 1/4 の上なら { target, side, rect }。
+// ★動かしているのが画像で、落とす先も画像、列がいっぱい（IMAGE_ROW_MAX）でないときだけ
+const SIDE_ZONE = 0.25;
+function _sideDropAt(el, x, y, item) {
+  if (!item || item.dataset.kind === 'file') return null;
+  const target = document.elementFromPoint(x, y)?.closest?.('[data-img-key]');
+  if (!target || target === item || target.dataset.kind === 'file' || !_inside(el, target)) return null;
+  const box = target.getBoundingClientRect();
+  const zone = box.width * SIDE_ZONE;
+  const side = x < box.left + zone ? 'left' : x > box.right - zone ? 'right' : null;
+  if (!side) return null;
+  const row = _isRow(target.parentElement) ? target.parentElement : null;
+  const count = row ? [...row.children].filter(c => c.dataset?.imgKey && c !== item).length : 1;
+  if (count >= IMAGE_ROW_MAX) return null;
+  return { target, side, rect: { left: side === 'left' ? box.left - 3 : box.right + 1, top: box.top, height: box.height } };
 }
 
 // 差し込み線の位置（折り返しの先頭・空行では矩形が取れないので、近くのノードで補う）
@@ -1250,9 +1326,11 @@ function _bindImageDrag(el, onChange) {
       if (lastY < DRAG_EDGE) window.scrollBy(0, -speed(lastY));
       else if (lastY > window.innerHeight - DRAG_EDGE) window.scrollBy(0, speed(window.innerHeight - lastY));
 
-      const range = _dropRangeAt(el, lastX, lastY, item);
+      const side = _sideDropAt(el, lastX, lastY, item);
+      const range = side ? null : _dropRangeAt(el, lastX, lastY, item);
+      drag.side = side;
       drag.range = range;
-      _showCaret(range);
+      _showCaret(side ? side.rect : range);
       drag.raf = requestAnimationFrame(tick);
     };
 
@@ -1275,11 +1353,16 @@ function _bindImageDrag(el, onChange) {
       const { ghost } = drag;
       _hideCaret();
       const range = commit ? drag.range : null;
-      if (range && !_inside(item, range.startContainer)) {
+      const side  = commit ? drag.side : null;
+      if (side) {
+        _joinRow(item, side.target, side.side);   // 横に並べる（同じ列にする）
+        el._lastRange = null;
+      } else if (range && !_inside(item, range.startContainer)) {
         range.insertNode(item);   // ★insertNode は移動になる（複製しない）
         if (!item.nextSibling) el.appendChild(document.createElement('br'));
         el._lastRange = null;
       }
+      _normalizeRows(el);   // 列に1枚だけ残ったら列を外す
       // 落ちた先へ吸い込ませてから消す
       const to = item.getBoundingClientRect();
       const done = () => {
@@ -1296,7 +1379,7 @@ function _bindImageDrag(el, onChange) {
         setTimeout(done, 400);   // ★transitionend が来なくても必ず片付ける
       }
       drag = null;
-      if (range) { _syncEmpty(el); onChange?.(); }
+      if (range || side) { _syncEmpty(el); onChange?.(); }
     };
     const onUp = (ev) => { if (ev.pointerId === pid) finish(true); };
     const onCancel = (ev) => { if (ev.pointerId === pid) finish(false); };
