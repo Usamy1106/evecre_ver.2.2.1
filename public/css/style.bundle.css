@@ -17169,15 +17169,6 @@ border: 2px solid var(--bg-textbox);
   color: var(--color-text);
 }
 
-/* スキップは「押さなくてよい」と分かるよう控えめにする */
-.p-create-event__skip {
-  width: 100%;
-  padding-block: var(--space-3);
-  font-size: 13px;
-  font-weight: var(--font-weight-heavy);
-  color: var(--color-text-muted);
-}
-
 /* --- 選択肢（STEP 2 / 3）------------------------------------------------
    ★選ぶと即座に次のステップへ進む。確定ボタンは無い。 */
 

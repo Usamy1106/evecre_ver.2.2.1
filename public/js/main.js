@@ -395,7 +395,10 @@ window._app = {
 
   tryProceedFromDates: () => {
     // 開催日は任意。何も選択していなくても進める。
-    logEvent('event_create_step_completed', { step: 'dates', count: state.draftEvent.dates?.length || 0 });
+    // ★スキップのボタンは廃止（2026-12-05）。何も入れずに「次へ」はスキップとして記録する（ファネルの stepsSkipped を保つ）
+    const n = state.draftEvent.dates?.length || 0;
+    if (n === 0) logEvent('event_create_step_skipped', { step: 'dates', via: 'next' });
+    else logEvent('event_create_step_completed', { step: 'dates', count: n });
     state.setView('CREATE_EVENT_MOTIVATION');
   },
 
@@ -411,11 +414,11 @@ window._app = {
   },
   proceedFromMotivation: () => {
     state.draftEvent.motivationText = (state.draftEvent.motivationText || '').trim();
-    logEvent('event_create_step_completed', {
-      step: 'motivation',
-      tagCount: state.draftEvent.motivationTags?.length || 0,
-      hasText:  !!state.draftEvent.motivationText,
-    });
+    const tagCount = state.draftEvent.motivationTags?.length || 0;
+    const hasText  = !!state.draftEvent.motivationText;
+    // ★何も選ばず書かずに「次へ」はスキップとして記録する（スキップのボタンは 2026-12-05 に廃止）
+    if (!tagCount && !hasText) logEvent('event_create_step_skipped', { step: 'motivation', via: 'next' });
+    else logEvent('event_create_step_completed', { step: 'motivation', tagCount, hasText });
     state.setView('CREATE_EVENT_INTEGRATION');
   },
   // STEP 6：まず「はい／いいえ」。「いいえ」は選んだ瞬間に次へ（STEP 2・3 と同じく描画を1フレーム挟む）。
@@ -466,15 +469,6 @@ window._app = {
     if (!d.parentEventId || !d.handoverInfo) return;
     logEvent('event_create_step_completed', { step: 'handover' });
     state.setView('CREATE_EVENT_INVITE');
-  },
-
-  // スキップ：その項目の入力を捨てて次へ進む（あとで設定画面から編集できる）
-  skipStep: (step) => {
-    const d = state.draftEvent;
-    logEvent('event_create_step_skipped', { step });
-    if (step === 'dates')      { d.dates = [];          state.setView('CREATE_EVENT_MOTIVATION'); }
-    if (step === 'motivation') { d.motivationTags = []; d.motivationText = ''; state.setView('CREATE_EVENT_INTEGRATION'); }
-    if (step === 'integration'){ d.webhookUrl = ''; d.webhookKind = null; state.setView('CREATE_EVENT_HANDOVER'); }
   },
 
   // --- カレンダー ---
