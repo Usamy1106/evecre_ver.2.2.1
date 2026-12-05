@@ -668,7 +668,7 @@ function _purposeBoxHtml(p, { compact = false } = {}) {
         <button type="button" onclick="window._app.openPillarEdit('board_cta')" data-log="pillar_cta" class="p-purpose__pillar-cta">
           <span class="p-purpose__pillar-body">
             <span class="p-purpose__pillar-title">柱を立てる</span>
-            <span class="p-purpose__pillar-text">目的達成のために大事なことを3つ決めましょう</span>
+            <span class="p-purpose__pillar-text">大事にすることを3つ決めましょう</span>
           </span>
           <span class="c-icon c-icon--right p-purpose__pillar-arrow" style="--icon:url('/images/icon/icon-chevron.svg');--icon-size:16px" aria-hidden="true"></span>
         </button>` : ''}
