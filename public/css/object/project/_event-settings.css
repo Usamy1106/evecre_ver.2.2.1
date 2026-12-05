@@ -513,3 +513,11 @@
 .p-event-settings__integration-actions .c-button {
   flex: 1 1 auto;
 }
+
+/* テスト送信・URL を変更（secondary）は小さめの角丸に（2026-12-05） */
+.p-event-settings__integration-actions .c-button--secondary {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+}
