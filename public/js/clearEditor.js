@@ -361,6 +361,7 @@ function _renderMarked(el, text, embedFor = () => null) {
 export function setEditorText(el, text) {
   if (!el) return;
   _renderMarked(el, text);
+  _histReset(el);
   _syncEmpty(el);
 }
 
@@ -398,6 +399,7 @@ export function loadEditorContent(el, cd) {
     _fillFileThumb(node, f.thumb ? { dataUrl: f.thumb } : null, f.name);
     return node;
   });
+  _histReset(el);
   _syncEmpty(el);
 }
 
@@ -1047,10 +1049,100 @@ function _syncPopup() {
 }
 
 
+// ── 元に戻す／やり直す（⌘Z / ⇧⌘Z・Ctrl+Y。2026-12-05）──────────────────
+// ★ブラウザの取り消しに任せない。書式の切り替え・貼り付け・画像の移動は編集欄を作り直す（_renderMarked）ので、
+//   ブラウザの履歴が途切れて ⌘Z が効かなかった。保存する形（印つきの本文）を欄ごとに積んで戻す。
+// ★文字の入力は 500ms 止まったところで1つにまとめる。画像・PDF のノードは key で使い回す（外した画像も戻せる）
+const HISTORY_MAX = 100;
+const HISTORY_GROUP_MS = 500;
+
+function _caretOffset(el) {
+  const sel = window.getSelection?.();
+  if (!sel || sel.rangeCount === 0 || !el.contains(sel.getRangeAt(0).endContainer)) return null;
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  r.setEnd(sel.getRangeAt(0).endContainer, sel.getRangeAt(0).endOffset);
+  return r.toString().length;
+}
+function _setCaretOffset(el, off) {
+  if (off == null) return;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let n, rest = off, last = null;
+  while ((n = walker.nextNode())) {
+    last = n;
+    if (rest <= n.nodeValue.length) break;
+    rest -= n.nodeValue.length;
+  }
+  const r = document.createRange();
+  if (n) r.setStart(n, rest);
+  else if (last) r.setStart(last, last.nodeValue.length);
+  else { r.selectNodeContents(el); r.collapse(false); }
+  r.collapse(true);
+  const sel = window.getSelection?.();
+  if (sel) { sel.removeAllRanges(); sel.addRange(r); }
+  el._lastRange = r.cloneRange();
+}
+function _snap(el) {
+  const reg = (el._embedNodes ||= new Map());
+  el.querySelectorAll('[data-img-key]').forEach(nd => reg.set(nd.dataset.imgKey, nd));
+  const { text, keys, fileKeys } = readEditor(el);
+  return { text, keys, fileKeys, caret: _caretOffset(el) };
+}
+function _hist(el) { return (el._history ||= { stack: [], idx: -1, timer: 0, grouping: false }); }
+// いまの中身を履歴の先頭に積む（同じなら積まない）
+function _histCommit(el) {
+  const h = _hist(el);
+  clearTimeout(h.timer);
+  h.grouping = false;
+  const s = _snap(el);
+  if (h.idx >= 0 && h.stack[h.idx].text === s.text && h.stack[h.idx].keys.join() === s.keys.join() && h.stack[h.idx].fileKeys.join() === s.fileKeys.join()) {
+    h.stack[h.idx].caret = s.caret;
+    return;
+  }
+  h.stack = h.stack.slice(0, h.idx + 1);
+  h.stack.push(s);
+  if (h.stack.length > HISTORY_MAX) h.stack.shift();
+  h.idx = h.stack.length - 1;
+}
+// 中身を読み込み直したとき：履歴をその状態から始め直す（前のタスクの中身へ戻らないように）
+function _histReset(el) {
+  const h = _hist(el);
+  clearTimeout(h.timer);
+  h.grouping = false;
+  h.stack = [];
+  h.idx = -1;
+  _histCommit(el);
+}
+
+function _histMove(el, delta) {
+  const h = _hist(el);
+  if (h.grouping || h.idx < 0) _histCommit(el);   // 打ちかけの文字を先に1つにまとめる
+  const to = h.idx + delta;
+  if (to < 0 || to >= h.stack.length) return;
+  h.idx = to;
+  const s = h.stack[to];
+  const reg = el._embedNodes || new Map();
+  _renderMarked(el, s.text, (kind, n) => reg.get(kind === 'image' ? s.keys[n - 1] : s.fileKeys[n - 1]) || null);
+  _syncEmpty(el);
+  _syncCount(el);
+  _syncFormatButtons(el);
+  _setCaretOffset(el, s.caret);
+  el._onUserChange?.();   // 保存などは通常の変更と同じ経路で
+}
+
 export function bindClearEditor(el, { onChange } = {}) {
   if (!el || el._bound) return;
   el._bound = true;
+  // ★編集欄の中の操作（書式・貼り付け・画像の移動など）のあとは、履歴に積んでから呼び出し元へ知らせる
+  const userOnChange = onChange;
+  el._onUserChange = userOnChange;
+  onChange = () => { _histCommit(el); userOnChange?.(); };
   el._onEditorChange = onChange;
+  // ★最初の状態を積んでおく（×で画像を外すなど、欄にカーソルが入らない操作でも戻せるように）
+  if (_hist(el).idx < 0) _histCommit(el);
+  el.addEventListener('focus', () => { if (!_hist(el).grouping) _histCommit(el); });
+  el.addEventListener('compositionstart', () => { el._composing = true; });
+  el.addEventListener('compositionend', () => { el._composing = false; });
   // ★文字だけの欄（data-text-only。目的＝初期タスク def-1。2026-10-02）。画像・PDF・太字・斜体を受けない。
   //   ボタンは描画側で出さない。ここでは ⌘B / ⌘I・貼り付け・ドロップのファイルを止める
   const textOnly = el.hasAttribute('data-text-only');
@@ -1058,10 +1150,29 @@ export function bindClearEditor(el, { onChange } = {}) {
   _bindDocumentOnce();
   _syncEmpty(el);
 
-  el.addEventListener('input', () => { _syncEmpty(el); _syncCount(el); onChange?.(); });
+  el.addEventListener('input', (e) => {
+    _syncEmpty(el); _syncCount(el);
+    if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') { _histCommit(el); userOnChange?.(); return; }
+    // 文字の入力は止まったところで1つにまとめて積む（変換中は待つ）
+    const h = _hist(el);
+    h.grouping = true;
+    clearTimeout(h.timer);
+    const later = () => { if (el._composing) { h.timer = setTimeout(later, HISTORY_GROUP_MS); return; } _histCommit(el); };
+    h.timer = setTimeout(later, HISTORY_GROUP_MS);
+    userOnChange?.();
+  });
   // ★本文の上限（SUBMISSION_TEXT_MAX。印を外した文字数）。超えて打てないようにする（変換中の確定は止められないので、
   //   超えたら数字で知らせる。サーバーも超えて伸ばした本文は受けない）
   el.addEventListener('beforeinput', (e) => {
+    // メニューの「取り消す」「やり直す」も自前の履歴で
+    if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') {
+      e.preventDefault();
+      _histMove(el, e.inputType === 'historyUndo' ? -1 : 1);
+      return;
+    }
+    // 打ち始める前の中身を積んでおく（読み込みのあと最初の入力でも戻せるように）
+    // ★外から中身が差し替わっていても（SSE・読み込み直し）、変える前の中身として積む（同じなら積まない）
+    if (!_hist(el).grouping) _histCommit(el);
     if (!/^insert(Text|Paragraph|LineBreak|ReplacementText)$/.test(e.inputType)) return;
     const sel = window.getSelection?.();
     const replacing = sel && !sel.isCollapsed ? String(sel).length : 0;
@@ -1084,6 +1195,12 @@ export function bindClearEditor(el, { onChange } = {}) {
     }
     if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
     const k = e.key.toLowerCase();
+    // ⌘Z ＝元に戻す／⇧⌘Z・Ctrl+Y ＝やり直す（2026-12-05）
+    if ((k === 'z' || k === 'y') && !e.isComposing) {
+      e.preventDefault();
+      _histMove(el, (k === 'z' && !e.shiftKey) ? -1 : 1);
+      return;
+    }
     if (k === 'u') { e.preventDefault(); return; }
     if (k === 'b' || k === 'i') { e.preventDefault(); if (!textOnly) _applyFormat(el, k === 'b' ? 'bold' : 'italic', onChange); }
   });
@@ -1172,6 +1289,8 @@ export function bindClearEditor(el, { onChange } = {}) {
     _normalizeRows(el);
     _syncEmpty(el);
     onChange?.();
+    // ★欄にカーソルを置く（すぐ ⌘Z で戻せるように。× は欄の外の扱いでカーソルが入らない）
+    if (document.activeElement !== el) el.focus({ preventScroll: true });
   });
 }
 
