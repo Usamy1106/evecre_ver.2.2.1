@@ -246,8 +246,9 @@ export function inlineRuns(text) {
  * ★入れ子は正しく閉じ直す（例：太字の途中で見出しが閉じても、タグが交差しない）
  */
 export function richTextHtml(text) {
+  // ★行の前の改行は、前が文字のときだけ飲む（空の行のあとの見出しは空の行を残す。編集欄の _renderMarked と同じ。2026-12-06）
   const src = String(text ?? '')
-    .replace(/\n(\{\{[hl]\}\})/g, '$1')
+    .replace(/([^\n])\n((?:\{\{[bip]\}\})*\{\{[hl]\}\})/g, '$1$2')
     .replace(/(\{\{\/[hl]\}\})\n/g, '$1');
   const count = { b: 0, i: 0, h: 0, l: 0, p: 0 };
   const stack = [];   // いま開いているタグ（開いた順）
@@ -258,7 +259,19 @@ export function richTextHtml(text) {
     last = m.index + m[0].length;
     const k = m[2];
     if (!m[1]) {
-      if (count[k]++ === 0) { stack.push(k); html += _INLINE_TAGS[k][0]; }
+      if (count[k]++ === 0) {
+        // ★見出し・箇条書き（行）は非公開・太字・斜体より外に置く。中で開くと、非公開の左の線が見出しの上の行に出る（2026-12-06）
+        if (k === 'h' || k === 'l') {
+          const at = stack.findIndex(x => x !== 'h' && x !== 'l');
+          const above = at < 0 ? [] : stack.splice(at);
+          for (let j = above.length - 1; j >= 0; j--) {
+            const [o, c] = _INLINE_TAGS[above[j]];
+            html = html.endsWith(o) ? html.slice(0, -o.length) : html + c;   // 開いた直後なら取り消す（空のタグを残さない）
+          }
+          stack.push(k); html += _INLINE_TAGS[k][0];
+          for (const x of above) { stack.push(x); html += _INLINE_TAGS[x][0]; }
+        } else { stack.push(k); html += _INLINE_TAGS[k][0]; }
+      }
       continue;
     }
     if (count[k] === 0) continue;            // 対応しない閉じの印は無視
