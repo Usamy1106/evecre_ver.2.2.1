@@ -21,7 +21,7 @@
 // ★書き方の案内（2026-11-07。指示書B §7）：入力欄のすぐ上にキャラクターの吹き出し（REFLECT_BUBBLES）と
 //   3語のラベル（REFLECT_STEPS）。どちらも入力中も残す（プレースホルダーは書き始めると消えるため）。
 //   キャラはタスクのラベルで決める（PROPOSAL_CHARACTERS の domains）。イベント作りに慣れた人（濃度 many）には絵を出さない。
-//   例文はプレースホルダーのまま残し、欄の下の「例を見る」でも見返せる。
+//   例文はプレースホルダーだけ（欄の下の「例を見る」は 2026-12-06 に廃止）。
 // ★欄は1行から始め、書いた分だけ伸ばす。残りの字数は 160 字を超えてから出す（0/200 を常に出さない）
 
 import { state } from '../state.js';
@@ -36,7 +36,7 @@ import { confirmFirstShare, applyShareConfirmed } from '../modals/shareConfirmMo
 import { reflectEditorHtml, bindReflectEditor, readReflectEditor, editorEl, loadEditorContent } from '../clearEditor.js';
 import { afterMissionCleared } from '../modals/helpers.js';
 import {
-  OUTCOME_CHOICES, OUTCOME_REPLIES, REFLECT_LABELS, REFLECT_BUBBLES, REFLECT_STEPS, PROPOSAL_CHARACTERS,
+  OUTCOME_CHOICES, REFLECT_LABELS, REFLECT_BUBBLES, REFLECT_BUBBLE_CHARACTER, REFLECT_STEPS, PROPOSAL_CHARACTERS,
   REFLECT_STRUGGLE_PLACEHOLDERS, REFLECT_SOLUTION_PLACEHOLDERS,
   REFLECT_EFFECT_PLACEHOLDERS, REFLECT_WHY_PLACEHOLDERS,
 } from '../constants.js';
@@ -63,10 +63,19 @@ function _fieldsFor(outcome, m) {
   };
 }
 
-/** 吹き出しを話すキャラ。タスクのラベルで決める（PROPOSAL_CHARACTERS の domains。4つのラベルは3体のどれかに入る） */
-function _guideCharacter(m) {
-  const tags = [...(Array.isArray(m.tags) ? m.tags : []), m.tag].filter(Boolean);
-  return PROPOSAL_CHARACTERS.find(ch => tags.some(t => ch.domains.includes(t))) || PROPOSAL_CHARACTERS[0];
+/** 吹き出しを話すキャラ。★成否で決める（うまくいった＝森、つまずいた＝水。REFLECT_BUBBLE_CHARACTER。2026-12-06） */
+function _guideCharacter(outcome) {
+  const id = REFLECT_BUBBLE_CHARACTER[outcome] || REFLECT_BUBBLE_CHARACTER.struggle;
+  return PROPOSAL_CHARACTERS.find(ch => ch.id === id) || PROPOSAL_CHARACTERS[0];
+}
+
+/** 吹き出し（キャラ＋セリフ）。成否を選び直したら作り直す */
+function _guideHtml(outcome, showFigure) {
+  const ch = _guideCharacter(outcome);
+  return `<div id="reflect-guide" class="p-mission-reflect__guide p-char p-char--${ch.id} p-char--ready${showFigure ? '' : ' is-text-only'}">
+            ${showFigure ? `<div class="p-mission-reflect__guide-figure">${characterFigureHtml(ch)}</div>` : ''}
+            <p id="reflect-bubble" class="p-mission-reflect__guide-bubble">${_esc(REFLECT_BUBBLES[outcome] || '')}</p>
+          </div>`;
 }
 
 /** 3語のラベル（矢印でつなぐ）。無ければ '' */
@@ -85,17 +94,12 @@ export function renderMissionReflect(appEl) {
 
   const d = state.reflectDraft || (state.reflectDraft = { outcome: null, struggle: '', solution: '', shareable: false });
   const f = _fieldsFor(d.outcome || 'struggle', m);
-  const ch = _guideCharacter(m);
   // ★イベント作りに慣れた人（濃度 many）には絵を出さない（吹き出しの文だけ）
   const showFigure = densityForEvent(state.currentUser?.id, state.events, p) !== DENSITY.MANY;
   const field = (key) => `
             <div class="p-mission-reflect__steps" id="reflect-steps-${key}">${_stepsHtml(d.outcome, key)}</div>
             <!-- ★太字・非公開などの書式が使える欄（画像・PDF は入れない。200 字。clearEditor.js の reflectEditorHtml） -->
-            ${reflectEditorHtml({ id: `reflect-${key}`, placeholder: f[key].placeholder, label: f[key].label })}
-            <details class="p-mission-reflect__example">
-              <summary>例を見る</summary>
-              <p id="reflect-example-${key}">${_esc(f[key].placeholder)}</p>
-            </details>`;
+            ${reflectEditorHtml({ id: `reflect-${key}`, placeholder: f[key].placeholder, label: f[key].label })}`;
 
   const chip = (c) => `
     <button type="button" data-reflect-outcome="${c.id}"
@@ -126,16 +130,10 @@ export function renderMissionReflect(appEl) {
           ${chip(OUTCOME_CHOICES.success)}
           ${chip(OUTCOME_CHOICES.struggle)}
         </div>
-        <p id="reflect-reply" class="p-mission-reflect__reply" role="status">${
-          d.outcome ? _esc(OUTCOME_REPLIES[d.outcome] || '') : ''
-        }</p>
 
         <div id="reflect-fields" class="p-mission-reflect__fields${d.outcome ? ' is-open' : ''}">
-          <!-- 書き方の案内（入力中も残す）。キャラ＝タスクのラベル、セリフ＝成否 -->
-          <div class="p-mission-reflect__guide p-char p-char--${ch.id} p-char--ready${showFigure ? '' : ' is-text-only'}">
-            ${showFigure ? `<div class="p-mission-reflect__guide-figure">${characterFigureHtml(ch)}</div>` : ''}
-            <p id="reflect-bubble" class="p-mission-reflect__guide-bubble">${_esc(REFLECT_BUBBLES[d.outcome] || '')}</p>
-          </div>
+          <!-- 吹き出し（入力中も残す）。キャラもセリフも成否で決める -->
+          ${_guideHtml(d.outcome, showFigure)}
 
           <!-- ★うまくいった側は欄を1つ（solution）だけ出す（reflectShowsStruggle。2026-11-05） -->
           <div id="reflect-struggle-wrap" class="p-mission-reflect__field${reflectShowsStruggle(d.outcome, d.struggle) ? '' : ' u-hidden'}">
@@ -195,14 +193,6 @@ function _pickOutcome(p, m, outcome) {
     }
   });
 
-  // 受け止めの一言（演出より効く）
-  const reply = document.getElementById('reflect-reply');
-  if (reply) {
-    reply.textContent = OUTCOME_REPLIES[outcome] || '';
-    reply.classList.remove('is-shown');
-    void reply.offsetWidth;
-    reply.classList.add('is-shown');
-  }
 
   // 入力欄の見出し・プレースホルダーを差し替えて開く（max-height + opacity。height:auto は効かない）
   const f = _fieldsFor(outcome, m);
@@ -213,16 +203,14 @@ function _pickOutcome(p, m, outcome) {
     if (input) input.dataset.placeholder = f[key].placeholder;
     const steps = document.getElementById(`reflect-steps-${key}`);
     if (steps) steps.innerHTML = _stepsHtml(outcome, key);
-    const ex = document.getElementById(`reflect-example-${key}`);
-    if (ex) ex.textContent = f[key].placeholder;
   };
   setField('struggle');
   setField('solution');
   // ★うまくいった側は1つ目の欄を隠す（以前に書いた文字があれば残す）。ヒントも成否で差し替える
   document.getElementById('reflect-struggle-wrap')?.classList.toggle('u-hidden', !reflectShowsStruggle(outcome, d.struggle));
-  // 書き方の案内（吹き出し）。★押した瞬間の反応（#reflect-reply）とは別。こちらは入力中も残す
-  const bubble = document.getElementById('reflect-bubble');
-  if (bubble) bubble.textContent = REFLECT_BUBBLES[outcome] || '';
+  // 吹き出し（受け止めの一言。入力中も残す）。★キャラも成否で変わるので作り直す（絵を出すかどうかは今の表示に合わせる）
+  const guide = document.getElementById('reflect-guide');
+  if (guide) guide.outerHTML = _guideHtml(outcome, !guide.classList.contains('is-text-only'));
   // ★自動フォーカスしない（モバイルでキーボードが出て画面が飛ぶ）
   document.getElementById('reflect-fields')?.classList.add('is-open');
 

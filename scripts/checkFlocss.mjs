@@ -791,8 +791,8 @@ section('[B] 実機で見つかった不具合');
     // ★成否で演出の「量」に差をつけない。無反応だと正直な報告が損をする
     ok('★つまずいた側にも粒の演出がある',
       /is-pressed\[data-reflect-outcome="struggle"\][\s\S]*?animation: fireSpark/.test(mrc));
-    ok('★受け止めの一言を両方に用意している（OUTCOME_REPLIES）',
-      /OUTCOME_REPLIES = \{[\s\S]*?success:[\s\S]*?struggle:/.test(co) && /OUTCOME_REPLIES/.test(mr));
+    ok('★受け止めの一言を両方に用意している（REFLECT_BUBBLES。2026-12-06 に OUTCOME_REPLIES から移した）',
+      /REFLECT_BUBBLES = \{[\s\S]*?success:[\s\S]*?struggle:/.test(co) && /REFLECT_BUBBLES/.test(mr) && !/OUTCOME_REPLIES|reflect-reply/.test(codeOnly(mr)));
     // ★モバイルでキーボードが飛び出すので、開いたときに自動フォーカスしない
     ok('★入力欄を開いても自動フォーカスしない',
       !/(reflect-struggle|reflect-solution)'\)\?\.focus\(\)/.test(codeOnly(mr)));
