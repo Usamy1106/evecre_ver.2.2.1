@@ -4603,7 +4603,7 @@ body {
   margin-inline: auto;
 }
 
-.c-editor__embed:not(.c-editor__file) > .c-editor__embed-img {
+.c-editor__embed:not(.c-editor__file)>.c-editor__embed-img {
   width: 100%;
   height: auto;
   max-height: none;
@@ -4617,13 +4617,13 @@ body {
   margin: var(--space-2) 0;
 }
 
-.c-editor__row > .c-editor__embed {
+.c-editor__row>.c-editor__embed {
   flex: var(--ar, 1) 1 0%;
   min-width: 0;
   margin: 0;
 }
 
-.c-editor__row > .c-editor__embed > .c-editor__embed-img {
+.c-editor__row>.c-editor__embed>.c-editor__embed-img {
   min-width: 0;
 }
 
@@ -4651,6 +4651,7 @@ body {
 }
 
 @media (any-hover: hover) {
+
   .c-editor__embed-remove:hover,
   .c-editor__embed-download:hover {
     opacity: 1;
@@ -4772,6 +4773,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .c-editor__ghost,
   .c-editor__ghost.is-landing {
     transition: none;
@@ -4919,7 +4921,7 @@ body {
      本文の欄より低くする（2〜3行ぶん）。文字は 16px 以上（iOS のズーム） */
 .c-editor--reflect {
   /* ★下の書式のツールバー（高さ 32px ほど）を文字に重ねない。ツールバーのぶんの余白を下に取る（本文の欄と同じ考え方） */
-  min-height: 104px;
+  min-height: 124px;
   max-height: 40vh;
   padding: var(--space-3);
   padding-bottom: calc(var(--space-10) + var(--space-2));
@@ -4982,9 +4984,9 @@ body {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 2px solid var(--color-border);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background-color: var(--color-surface);
   cursor: pointer;
@@ -5013,8 +5015,8 @@ body {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   border: 2px solid var(--color-border);
   border-radius: var(--radius-sm);
   background-color: var(--color-surface);
@@ -5022,7 +5024,7 @@ body {
   transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
 }
 
-.c-share-check__input:checked + .c-share-check__box {
+.c-share-check__input:checked+.c-share-check__box {
   border-color: var(--color-primary);
   background-color: var(--color-primary);
   color: var(--color-text-inverse);
@@ -5035,9 +5037,9 @@ body {
 }
 
 .c-share-check__title {
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-heavy);
-  color: var(--color-text);
+  color: var(--create-green);
 }
 
 .c-share-check__note {
@@ -14282,7 +14284,8 @@ border: 2px solid var(--bg-textbox);
 
 .p-mission-reflect {
   min-height: 100vh;
-  min-height: 100svh;   /* ★svh。100vh だけだと下端の操作が画面外に落ちる */
+  min-height: 100svh;
+  /* ★svh。100vh だけだと下端の操作が画面外に落ちる */
   background-color: var(--color-bg);
 }
 
@@ -14343,7 +14346,7 @@ border: 2px solid var(--bg-textbox);
 .p-mission-reflect__question {
   margin-top: var(--space-8);
   margin-bottom: var(--space-3);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-heavy);
   color: var(--color-text);
   text-align: center;
@@ -14370,13 +14373,15 @@ border: 2px solid var(--bg-textbox);
   background-color: var(--color-surface);
   box-shadow: var(--shadow-sm);
   transition: opacity var(--duration-fast) var(--ease),
-              border-color var(--duration-fast) var(--ease),
-              background-color var(--duration-fast) var(--ease);
+    border-color var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease);
   /* 1つ目 → 2つ目の順にわずかな時間差で出す（2つあることが認識されやすい）*/
   animation: slideUp .24s var(--ease) both;
 }
 
-.p-mission-reflect__chip:nth-child(2) { animation-delay: .06s; }
+.p-mission-reflect__chip:nth-child(2) {
+  animation-delay: .06s;
+}
 
 /* ★絵の枠は正方形で固定。イラストに差し替えてもレイアウトが崩れないようにするため、
    中身（いまは絵文字）の寸法に合わせないこと。 */
@@ -14390,8 +14395,8 @@ border: 2px solid var(--bg-textbox);
   line-height: 1;
 }
 
-.p-mission-reflect__chip-art > img,
-.p-mission-reflect__chip-art > svg {
+.p-mission-reflect__chip-art>img,
+.p-mission-reflect__chip-art>svg {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -14449,16 +14454,59 @@ border: 2px solid var(--bg-textbox);
   animation: fireSpark .62s var(--ease) both;
 }
 
-.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(1) { --spark-tx: -46px; --spark-ty: -34px; }
-.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(2) { --spark-tx: -30px; --spark-ty: -52px; background-color: var(--create-blue); }
-.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(3) { --spark-tx: -12px; --spark-ty: -60px; }
-.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(4) { --spark-tx:   6px; --spark-ty: -62px; background-color: var(--create-red); }
-.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(5) { --spark-tx:  24px; --spark-ty: -54px; }
-.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(6) { --spark-tx:  42px; --spark-ty: -36px; background-color: var(--create-blue); }
-.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(7) { --spark-tx: -52px; --spark-ty: -12px; }
-.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(8) { --spark-tx:  52px; --spark-ty: -14px; background-color: var(--create-red); }
-.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(9) { --spark-tx: -20px; --spark-ty: -44px; }
-.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(10){ --spark-tx:  16px; --spark-ty: -46px; }
+.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(1) {
+  --spark-tx: -46px;
+  --spark-ty: -34px;
+}
+
+.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(2) {
+  --spark-tx: -30px;
+  --spark-ty: -52px;
+  background-color: var(--create-blue);
+}
+
+.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(3) {
+  --spark-tx: -12px;
+  --spark-ty: -60px;
+}
+
+.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(4) {
+  --spark-tx: 6px;
+  --spark-ty: -62px;
+  background-color: var(--create-red);
+}
+
+.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(5) {
+  --spark-tx: 24px;
+  --spark-ty: -54px;
+}
+
+.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(6) {
+  --spark-tx: 42px;
+  --spark-ty: -36px;
+  background-color: var(--create-blue);
+}
+
+.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(7) {
+  --spark-tx: -52px;
+  --spark-ty: -12px;
+}
+
+.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(8) {
+  --spark-tx: 52px;
+  --spark-ty: -14px;
+  background-color: var(--create-red);
+}
+
+.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(9) {
+  --spark-tx: -20px;
+  --spark-ty: -44px;
+}
+
+.p-mission-reflect__chip[data-reflect-outcome="success"] .p-mission-reflect__spark:nth-child(10) {
+  --spark-tx: 16px;
+  --spark-ty: -46px;
+}
 
 /* つまずいた：同じ粒を、ゆっくり・淡く・まっすぐ上へ。
    ★「控えめ」にしすぎて無反応に見えないこと。 */
@@ -14471,12 +14519,40 @@ border: 2px solid var(--bg-textbox);
   opacity: 0;
 }
 
-.p-mission-reflect__chip[data-reflect-outcome="struggle"] .p-mission-reflect__spark:nth-child(1) { --spark-tx: -26px; --spark-ty: -54px; }
-.p-mission-reflect__chip[data-reflect-outcome="struggle"] .p-mission-reflect__spark:nth-child(2) { --spark-tx: -10px; --spark-ty: -64px; animation-delay: .06s; }
-.p-mission-reflect__chip[data-reflect-outcome="struggle"] .p-mission-reflect__spark:nth-child(3) { --spark-tx:   6px; --spark-ty: -58px; animation-delay: .12s; }
-.p-mission-reflect__chip[data-reflect-outcome="struggle"] .p-mission-reflect__spark:nth-child(4) { --spark-tx:  24px; --spark-ty: -50px; animation-delay: .04s; }
-.p-mission-reflect__chip[data-reflect-outcome="struggle"] .p-mission-reflect__spark:nth-child(5) { --spark-tx: -34px; --spark-ty: -34px; animation-delay: .10s; }
-.p-mission-reflect__chip[data-reflect-outcome="struggle"] .p-mission-reflect__spark:nth-child(6) { --spark-tx:  34px; --spark-ty: -32px; animation-delay: .14s; }
+.p-mission-reflect__chip[data-reflect-outcome="struggle"] .p-mission-reflect__spark:nth-child(1) {
+  --spark-tx: -26px;
+  --spark-ty: -54px;
+}
+
+.p-mission-reflect__chip[data-reflect-outcome="struggle"] .p-mission-reflect__spark:nth-child(2) {
+  --spark-tx: -10px;
+  --spark-ty: -64px;
+  animation-delay: .06s;
+}
+
+.p-mission-reflect__chip[data-reflect-outcome="struggle"] .p-mission-reflect__spark:nth-child(3) {
+  --spark-tx: 6px;
+  --spark-ty: -58px;
+  animation-delay: .12s;
+}
+
+.p-mission-reflect__chip[data-reflect-outcome="struggle"] .p-mission-reflect__spark:nth-child(4) {
+  --spark-tx: 24px;
+  --spark-ty: -50px;
+  animation-delay: .04s;
+}
+
+.p-mission-reflect__chip[data-reflect-outcome="struggle"] .p-mission-reflect__spark:nth-child(5) {
+  --spark-tx: -34px;
+  --spark-ty: -34px;
+  animation-delay: .10s;
+}
+
+.p-mission-reflect__chip[data-reflect-outcome="struggle"] .p-mission-reflect__spark:nth-child(6) {
+  --spark-tx: 34px;
+  --spark-ty: -32px;
+  animation-delay: .14s;
+}
 
 /* --- 受け止めの一言 ------------------------------------------------------
    ★演出より効く。つまずいた側は「報告そのものが価値だ」と明言する文言にする
@@ -14664,6 +14740,7 @@ border: 2px solid var(--bg-textbox);
 
 /* ★動きを減らす設定を尊重する（粒・弾み・開閉はすべて止める）*/
 @media (prefers-reduced-motion: reduce) {
+
   .p-mission-reflect__done,
   .p-mission-reflect__title,
   .p-mission-reflect__chip,

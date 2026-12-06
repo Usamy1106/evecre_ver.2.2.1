@@ -11,9 +11,9 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 2px solid var(--color-border);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background-color: var(--color-surface);
   cursor: pointer;
@@ -42,8 +42,8 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   border: 2px solid var(--color-border);
   border-radius: var(--radius-sm);
   background-color: var(--color-surface);
@@ -51,7 +51,7 @@
   transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
 }
 
-.c-share-check__input:checked + .c-share-check__box {
+.c-share-check__input:checked+.c-share-check__box {
   border-color: var(--color-primary);
   background-color: var(--color-primary);
   color: var(--color-text-inverse);
@@ -64,9 +64,9 @@
 }
 
 .c-share-check__title {
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-heavy);
-  color: var(--color-text);
+  color: var(--create-green);
 }
 
 .c-share-check__note {
