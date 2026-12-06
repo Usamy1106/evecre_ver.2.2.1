@@ -172,7 +172,9 @@ export function fileCount(el = editorEl()) {
 //   太字 b → <b> ／ 斜体 i → <i> ／ 見出し h → span.c-rich-text__h ／ 箇条書き l → span.c-rich-text__l ／ 非公開 p → span.u-private-text
 const _SPAN_CLASS = { h: 'c-rich-text__h', l: 'c-rich-text__l', p: 'u-private-text' };
 const _LINE_KEYS = ['h', 'l'];                 // 1行だけの書式（改行で閉じる）
-const _NEST_ORDER = ['p', 'h', 'l', 'b', 'i']; // 編集欄の中で入れ子にする順（外 → 内）
+// ★見出し・箇条書き（行）を非公開より外にする（2026-12-06）。非公開が外だと、見出しの前に非公開の空の欠片ができ、
+//   左の線が見出しの上の行に出た
+const _NEST_ORDER = ['h', 'l', 'p', 'b', 'i']; // 編集欄の中で入れ子にする順（外 → 内）
 // 書式を切り替えるあいだだけ置く、選択範囲の目印（私用領域の文字。保存には残さない）
 const SEL_START = '';
 const SEL_END   = '';
@@ -201,7 +203,9 @@ export function readEditor(el = editorEl()) {
   const tail = () => out.join('').replace(/(\{\{\/?[bihlp]\}\})+$/, '');
   const endsWithNewline = () => { const s = tail(); return s === '' || s.endsWith('\n'); };
   const flushNewline = () => { if (pendingNewline) { if (!endsWithNewline()) out.push('\n'); pendingNewline = false; } };
-  const isBold = (n) => /^(B|STRONG)$/.test(n.tagName) || n.style?.fontWeight === 'bold' || +n.style?.fontWeight >= 600;
+  // ★文字の大きさも持つ span は、ブラウザが見出しの見た目を写したもの（行を消したときに Chrome が作る）。太字として読まない
+  const isBold = (n) => /^(B|STRONG)$/.test(n.tagName)
+    || (!n.style?.fontSize && (n.style?.fontWeight === 'bold' || +n.style?.fontWeight >= 600));
   const isItal = (n) => /^(I|EM)$/.test(n.tagName) || n.style?.fontStyle === 'italic';
   const has = (n, k) => !!n.classList?.contains(_SPAN_CLASS[k]);
   // 見出し・箇条書きを閉じる（その内側で開いているものは閉じて、見出し・箇条書き以外を開き直す）
@@ -213,7 +217,8 @@ export function readEditor(el = editorEl()) {
     for (const t of above) if (!_LINE_KEYS.includes(t)) { out.push(`{{${t}}}`); open.push(t); }
     pendingNewline = true;
   };
-  const newline = () => { closeLine(); pendingNewline = false; out.push('\n'); };
+  // ★見出し・箇条書きのすぐ後ろの <br> は空の行（描くときに飲む改行と合わせて2つにする）
+  const newline = () => { const blank = pendingNewline; closeLine(); pendingNewline = false; out.push(blank ? '\n\n' : '\n'); };
   const walk = (node) => {
     for (const n of node.childNodes) {
       if (n.nodeType === Node.TEXT_NODE) {
@@ -249,7 +254,8 @@ export function readEditor(el = editorEl()) {
           tags.push(k);
         }
       }
-      if (isBold(n) && !open.includes('b')) tags.push('b');
+      // ★見出しの中は太字にしない（もともと太い。見出しを外したとき本文が太字で残らないように）
+      if (isBold(n) && !open.includes('b') && !open.includes('h')) tags.push('b');
       if (isItal(n) && !open.includes('i')) tags.push('i');
       for (const t of tags) { if (!_LINE_KEYS.includes(t)) flushNewline(); out.push(`{{${t}}}`); open.push(t); }
       walk(n);
@@ -285,8 +291,9 @@ export function readEditor(el = editorEl()) {
  */
 function _renderMarked(el, text, embedFor = () => null) {
   el.textContent = '';
+  // ★行の前の改行は、前が文字のときだけ飲む（空の行のあとの見出しは、空の行を残す。2026-12-06）
   const src = String(text ?? '')
-    .replace(/\n(\{\{[hl]\}\})/g, '$1')
+    .replace(/([^\n])\n((?:\{\{[bip]\}\})*\{\{[hl]\}\})/g, '$1$2')
     .replace(/(\{\{\/[hl]\}\})\n/g, '$1');
   const count = { b: 0, i: 0, h: 0, l: 0, p: 0 };
   let chain = [];   // いま開いている要素（外 → 内）
@@ -454,22 +461,73 @@ function _restoreSelection(el) {
   el._lastRange = range.cloneRange();
 }
 
-/** 見出し・箇条書きを、選んだ行（カーソルのある行）ごとに付ける／外す。★画像・PDF だけの行は飛ばす */
+// 文字（画像・PDF を含む）があるか。書式の印・選択の目印・ゼロ幅の文字・空白は数えない
+const _hasContent = (x) => /\S/.test(String(x)
+  .replace(/\{\{\/?[bihlp]\}\}|\{\{r\}\}/g, '')
+  .replace(new RegExp(`[${SEL_START}${SEL_END}${ZWSP}]`, 'g'), ''));
+const _EMBED_IN = /\{\{(image|file):\d+\}\}/;
+const _lineKeyOf = (ln) => (ln.includes('{{h}}') ? 'h' : ln.includes('{{l}}') ? 'l' : null);
+const _wrapLine = (x, k) => (k ? `{{${k}}}${x}{{/${k}}}` : x);
+
+/**
+ * 見出し・箇条書きを付ける／外す。★画像・PDF を含むところは飛ばす。
+ * - カーソルだけ（範囲なし）… その行ごと
+ * - 範囲を選んだとき … ★選んだところだけ（2026-12-06）。行の途中なら、その前後は元の書式のまま別の行に分ける。
+ *   選択の終わりが次の行の頭（3回クリックなど）なら、次の行は含めない
+ */
 export function toggleLineMark(text, key) {
+  const s = text.indexOf(SEL_START), e = text.indexOf(SEL_END);
+  if (s < 0) return null;
   const lines = text.split('\n');
-  const sLine = lines.findIndex(x => x.includes(SEL_START));
-  if (sLine < 0) return null;
+  let sLine = lines.findIndex(x => x.includes(SEL_START));
   let eLine = lines.findIndex(x => x.includes(SEL_END));
   if (eLine < sLine) eLine = sLine;
-  const target = [];
-  for (let i = sLine; i <= eLine; i++) if (!/\{\{(image|file):\d+\}\}/.test(lines[i])) target.push(i);
-  if (target.length === 0) return null;
-  const hasKey = (ln) => ln.includes(`{{${key}}}`);
-  const remove = target.every(i => hasKey(lines[i]));
-  for (const i of target) {
-    const bare = lines[i].replace(/\{\{\/?[hl]\}\}/g, '');
-    lines[i] = remove ? bare : `{{${key}}}${bare}{{/${key}}}`;
+
+  // カーソルだけ：その行ごと
+  if (e < s || !_hasContent(text.slice(s + 1, e))) {
+    if (_EMBED_IN.test(lines[sLine])) return null;
+    const bare = lines[sLine].replace(/\{\{\/?[hl]\}\}/g, '');
+    lines[sLine] = _lineKeyOf(lines[sLine]) === key ? bare : _wrapLine(bare, key);
+    return lines.join('\n');
   }
+
+  // 選択の端が行の境目に乗っているときは、その行を外す
+  while (eLine > sLine && !_hasContent(lines[eLine].slice(0, lines[eLine].indexOf(SEL_END)))) {
+    lines[eLine] = lines[eLine].replace(SEL_END, '');
+    eLine--;
+    lines[eLine] += SEL_END;
+  }
+  while (sLine < eLine && !_hasContent(lines[sLine].slice(lines[sLine].indexOf(SEL_START) + 1))) {
+    lines[sLine] = lines[sLine].replace(SEL_START, '');
+    sLine++;
+    lines[sLine] = SEL_START + lines[sLine];
+  }
+
+  const parts = [];
+  for (let i = sLine; i <= eLine; i++) {
+    const ln = lines[i];
+    const a = i === sLine ? ln.indexOf(SEL_START) : 0;
+    const b = i === eLine ? ln.indexOf(SEL_END) + 1 : ln.length;
+    const strip = (x) => x.replace(/\{\{\/?[hl]\}\}/g, '');
+    const p = { orig: _lineKeyOf(ln), before: strip(ln.slice(0, a)), sel: strip(ln.slice(a, b)), after: strip(ln.slice(b)) };
+    p.target = _hasContent(p.sel) && !_EMBED_IN.test(p.sel);
+    parts.push(p);
+  }
+  const targets = parts.filter(p => p.target);
+  if (targets.length === 0) return null;
+  const remove = targets.every(p => p.orig === key);
+  const out = parts.map((p) => {
+    const next = p.target ? (remove ? null : key) : p.orig;
+    // 書式が変わらない行は分けない
+    if (next === p.orig) return _wrapLine(p.before + p.sel + p.after, p.orig);
+    let sel = p.sel;
+    const segs = [];
+    if (_hasContent(p.before)) segs.push(_wrapLine(p.before, p.orig)); else sel = p.before + sel;
+    if (_hasContent(p.after)) segs.push(_wrapLine(sel, next), _wrapLine(p.after, p.orig));
+    else segs.push(_wrapLine(sel + p.after, next));
+    return segs.join('\n');
+  });
+  lines.splice(sLine, eLine - sLine + 1, ...out);
   return lines.join('\n');
 }
 
@@ -512,6 +570,11 @@ function _exitLineOnEnter(text) {
   const k = /\{\{h\}\}/.test(head) && !/\{\{\/h\}\}/.test(head) ? 'h'
     : /\{\{l\}\}/.test(head) && !/\{\{\/l\}\}/.test(head) ? 'l' : null;
   if (!k) return null;
+  // ★行の頭で Enter（後ろに文字がある）：上に空の行を足すだけ。見出し・箇条書きのまま（2026-12-06）
+  const lineEnd = text.indexOf('\n', at);
+  if (!_hasContent(head) && _hasContent(text.slice(at, lineEnd < 0 ? text.length : lineEnd))) {
+    return `${text.slice(0, lineStart)}\n${text.slice(lineStart)}`;
+  }
   const rest = text.slice(at).replace(`{{/${k}}}`, '');
   return `${text.slice(0, at)}{{/${k}}}\n${rest}`;
 }
