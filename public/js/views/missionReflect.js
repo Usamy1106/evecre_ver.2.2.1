@@ -21,7 +21,7 @@
 // ★書き方の案内（2026-11-07。指示書B §7）：入力欄のすぐ上にキャラクターの吹き出し（REFLECT_BUBBLES）と
 //   3語のラベル（REFLECT_STEPS）。どちらも入力中も残す（プレースホルダーは書き始めると消えるため）。
 //   キャラはタスクのラベルで決める（PROPOSAL_CHARACTERS の domains）。イベント作りに慣れた人（濃度 many）には絵を出さない。
-//   例文はプレースホルダーのまま残し、欄の下の「例を見る」でも見返せる。
+//   例文はプレースホルダーだけ（欄の下の「例を見る」は 2026-12-06 に廃止）。
 // ★欄は1行から始め、書いた分だけ伸ばす。残りの字数は 160 字を超えてから出す（0/200 を常に出さない）
 
 import { state } from '../state.js';
@@ -99,11 +99,7 @@ export function renderMissionReflect(appEl) {
   const field = (key) => `
             <div class="p-mission-reflect__steps" id="reflect-steps-${key}">${_stepsHtml(d.outcome, key)}</div>
             <!-- ★太字・非公開などの書式が使える欄（画像・PDF は入れない。200 字。clearEditor.js の reflectEditorHtml） -->
-            ${reflectEditorHtml({ id: `reflect-${key}`, placeholder: f[key].placeholder, label: f[key].label })}
-            <details class="p-mission-reflect__example">
-              <summary>例を見る</summary>
-              <p id="reflect-example-${key}">${_esc(f[key].placeholder)}</p>
-            </details>`;
+            ${reflectEditorHtml({ id: `reflect-${key}`, placeholder: f[key].placeholder, label: f[key].label })}`;
 
   const chip = (c) => `
     <button type="button" data-reflect-outcome="${c.id}"
@@ -207,8 +203,6 @@ function _pickOutcome(p, m, outcome) {
     if (input) input.dataset.placeholder = f[key].placeholder;
     const steps = document.getElementById(`reflect-steps-${key}`);
     if (steps) steps.innerHTML = _stepsHtml(outcome, key);
-    const ex = document.getElementById(`reflect-example-${key}`);
-    if (ex) ex.textContent = f[key].placeholder;
   };
   setField('struggle');
   setField('solution');
