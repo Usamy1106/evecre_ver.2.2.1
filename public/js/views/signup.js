@@ -785,10 +785,16 @@ function _visibleProfileSteps(d) {
  *   メール経由=6、Google 経由=4、Google＋招待=3 のように分母が変わる。
  */
 function _profileDots(d, step) {
-  const steps = _visibleProfileSteps(d);
-  const idx = steps.indexOf(step);
-  return Components.StepIndicator(idx + 1, steps.length, {
-    label: `プロフィール作成（${idx + 1}/${steps.length}）`,
+  // ★診断（STEP 8）は質問ごとに1つと数える（QUIZ の数だけ点が増える）
+  const slots = [];
+  for (const s of _visibleProfileSteps(d)) {
+    if (s === 8) QUIZ.forEach((_, i) => slots.push(`8:${i}`));
+    else slots.push(String(s));
+  }
+  const key = step === 8 ? `8:${d.quizIndex || 0}` : String(step);
+  const idx = slots.indexOf(key);
+  return Components.StepIndicator(idx + 1, slots.length, {
+    label: `プロフィール作成（${idx + 1}/${slots.length}）`,
     compact: true,
   });
 }
@@ -1275,7 +1281,6 @@ function _renderQuiz(container, d) {
 
   container.innerHTML = _shell(`
     ${_profileDots(d, 8)}
-    <p class="p-signup__quiz-count">${qi + 1} / ${QUIZ.length}</p>
     <!-- ★esc しないこと。QUIZ の title は改行のための <br> を意図的に含む
          （「イベント準備、<br>あなたはどっち？」）。定数なのでユーザー入力は入らない。 -->
     <h1 class="p-signup__question p-signup__question--wide">${q.title}</h1>
