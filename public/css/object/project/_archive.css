@@ -264,7 +264,8 @@
 
 .p-archive__title-row {
   display: flex;
-  align-items: flex-start;
+  /* ★編集のアイコンを文字の上下中央に（2026-12-09。上寄せだとアイコンが文字より上に見えた） */
+  align-items: center;
   gap: var(--space-2);
 }
 
@@ -529,7 +530,11 @@
   color: var(--color-text);
 }
 
-/* 値の右端にアイコン（編集中）。★値は伸ばして、アイコンを右端に寄せる */
+/* 値の横にアイコン（編集中）。★アイコンは文字の上下中央（2026-12-09） */
+.p-archive__fact-value--with-icon {
+  align-items: center;
+}
+
 .p-archive__fact-value--with-icon> :first-child {
   flex: 0 1 auto;
   min-width: 0;
