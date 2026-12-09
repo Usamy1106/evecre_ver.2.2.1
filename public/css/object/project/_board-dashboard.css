@@ -412,6 +412,40 @@
   color: var(--color-text-muted);
 }
 
+/* 記録の件数（アーカイブのリードの .p-archive__stats と同じ数字。カレンダーの下が見えるときだけ出る＝狭い画面では出ない） */
+.p-board-dash__counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.p-board-dash__count {
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  text-align: center;
+}
+
+.p-board-dash__count-label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+}
+
+.p-board-dash__count-value {
+  margin-top: var(--space-1);
+  color: var(--color-text);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-heavy);
+}
+
+.p-board-dash__count-unit {
+  margin-left: 2px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
 .p-board-dash__list {
   flex: 1 1 var(--board-list-min-width);
   min-width: 0;

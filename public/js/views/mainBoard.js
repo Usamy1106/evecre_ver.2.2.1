@@ -814,7 +814,8 @@ function _goalPromptCardHtml(p) {
 }
 
 // ===== 広い画面：カレンダーの下（2026-11-05）=====
-// ラベル別の完了（円グラフ＋件数）と、振り返りのページ（みんなの活躍／メンバー情報）への入口。
+// ラベル別の完了（円グラフ＋件数）と、振り返りのページ（みんなの活躍／メンバー情報）への入口、
+// その下に記録の件数（やったこと／振り返り／つまずいた記録。アーカイブのリードと同じ数字）。
 // ★目的と柱はここに出さない（左の列の上の1か所だけ。2026-11-05 に大きい版をやめた）。
 // ★カレンダーとカードが横に並んでいる（＝カレンダーの下が空いている）ときだけ見せる。積まれているときに出すと
 //   カードが下へ押し出される。横に並んでいるかは CSS だけでは分からない（flex-wrap の折り返し）ので、描いた直後に測り、
@@ -830,6 +831,8 @@ function _calInsightsHtml(p) {
     return `${r.color} ${from.toFixed(2)}% ${(acc / sum * 100).toFixed(2)}%`;
   }).join(', ');
   const max = rows.reduce((n, r) => Math.max(n, r.count), 0);
+  // ★アーカイブのリードの数字と同じ数え方（utils.js の taskReflectionCounts・概要欄の読み替え元は除く。2026-12-09）
+  const counts = taskReflectionCounts(p, (p.missions || []).filter(m => m.status === 'cleared' && !_isOverviewMission(m)));
   const link = (onclick, log, title, sub) => `
     <button type="button" onclick="window._app.${onclick}()" data-log="${log}" class="p-board-dash__insight-link">
       <span class="p-board-dash__insight-link-body">
@@ -866,6 +869,13 @@ function _calInsightsHtml(p) {
         ${link('openArchiveStats', 'board_stats_open', 'みんなの活躍', '完了者・作者のグラフ')}
         ${link('openArchiveAnswers', 'board_answers_open', 'メンバー情報', '参加するときに答えてもらった内容')}
       </div>
+      <dl class="p-board-dash__counts" aria-label="記録の件数">
+        ${[['やったこと', counts.done], ['振り返り', counts.records], ['つまずいた記録', counts.struggles]].map(([label, n]) => `
+          <div class="p-board-dash__count">
+            <dt class="p-board-dash__count-label">${label}</dt>
+            <dd class="p-board-dash__count-value">${n}<span class="p-board-dash__count-unit">件</span></dd>
+          </div>`).join('')}
+      </dl>
     </div>`;
 }
 
