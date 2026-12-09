@@ -168,7 +168,7 @@ export const Components = {
           ${unread > 0 ? `<span class="p-main-board__notif-badge">${this.badgeText(unread)}</span>` : ''}
         </button>
         <a href="https://forms.gle/qh1nXQxXm3YNQfsk9" target="_blank" rel="noopener noreferrer"
-          data-log="header_feedback" class="l-rail__item" aria-label="フィードバックを送る">
+          data-log="header_feedback" class="l-rail__item l-rail__item--tools" aria-label="フィードバックを送る">
           <img src="/images/icon/icon-feedback.svg" class="l-rail__icon" alt="">
           <span class="l-rail__label" aria-hidden="true">フィードバック</span>
         </a>
