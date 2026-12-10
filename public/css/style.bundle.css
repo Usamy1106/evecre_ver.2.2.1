@@ -9812,10 +9812,41 @@ body {
   justify-content: center;
 }
 
-/* Lottie の描画先。円いっぱいに広げる */
+/* Lottie の描画先。★円より少し小さく描く（円いっぱいだと炎が大きすぎた。2026-12-10）。
+   ボタンの円の大きさ（96px）は変えない */
 .p-invite__fire-lottie {
   position: absolute;
-  inset: 0;
+  inset: 15%;
+}
+
+/* 炎の目。★白目と虹彩の重ね方はほかのキャラ（_character.css の .p-char__face）と同じ比率。
+   位置は炎の内側の黄色い部分に合わせた。Lottie が読めるまで（.has-lottie が付くまで）出さない */
+.p-invite__fire-face {
+  position: absolute;
+  z-index: 1;
+  top: 56%;
+  left: 50%;
+  display: none;
+  width: 26%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.p-invite__fire.has-lottie .p-invite__fire-face {
+  display: block;
+}
+
+.p-invite__fire-eye {
+  display: block;
+  width: 100%;
+}
+
+.p-invite__fire-iris {
+  position: absolute;
+  top: 32.6%;
+  left: 17.1%;
+  width: 65.8%;
+  transform: translateY(-30%);   /* 少し上を見る */
 }
 
 /* 押した瞬間：円が一度膨らんでから縮んで消える。
