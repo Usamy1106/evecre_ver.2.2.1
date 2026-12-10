@@ -834,7 +834,12 @@ async function _enterProfilePhase(reason = 'unknown') {
     state.render();
     return;
   }
-  d.googleRoute = ob?.currentStep === 'step6' && !(ob?.completedSteps || []).includes('step4');
+  // ★Google で作ったアカウントか（STEP 4・5 を出さない）。サーバーの userPublic の googleSignup で見る（2026-12-10）。
+  //   以前は「いま STEP 6 にいて STEP 4 が済んでいない」で推測しており、STEP 7・8 で再読み込みすると
+  //   Google 経由だと分からなくなって、進捗の数と戻る先にニックネーム・アイコンが出ていた
+  d.googleRoute = typeof state.currentUser?.googleSignup === 'boolean'
+    ? state.currentUser.googleSignup
+    : (ob?.currentStep === 'step6' && !(ob?.completedSteps || []).includes('step4'));
   // ★参加確認を予約済み（招待リンク経由でアカウントを作った直後）も招待経路とみなす。
   //   loadAfterAuth が pendingInviteToken を消費した後にここへ来るため、
   //   この条件が無いと「どこで知りましたか？」を聞いてしまう。
@@ -986,10 +991,7 @@ function _choice(id, label, selected) {
     </button>`;
 }
 
-function _skipButton(label = 'スキップ') {
-  return `<button type="button" id="su-skip" class="p-signup__later">${label}</button>`;
-}
-
+// ★プロフィールの質問（STEP 4〜8）にスキップ・「あとで設定する」は置かない（2026-12-10。どれも答えてから進む）
 // ----- STEP 4：表示名 -----
 
 function _renderName(container, d) {
@@ -1007,7 +1009,6 @@ function _renderName(container, d) {
     ${_otherErrorsHtml(d.errors, ['name'])}
 
     <button type="button" id="su-name-next" class="c-button c-button--primary p-signup__submit p-signup__next">次へ</button>
-    ${_skipButton('あとで設定する')}
   `, { back: _canBack(d, 4) });
 
   const input = document.getElementById('su-name');
@@ -1031,11 +1032,6 @@ function _renderName(container, d) {
     }
     state.currentUser = r.user || state.currentUser;
     await _saveStep('step4', true);
-    await _gotoProfile(_normalizeStep(d, 5));
-  };
-
-  document.getElementById('su-skip').onclick = async () => {
-    await _saveStep('step4', false);
     await _gotoProfile(_normalizeStep(d, 5));
   };
 }
@@ -1085,7 +1081,6 @@ function _renderAvatar(container, d) {
     ${d.errors.avatar ? `<p class="p-signup__error">${_esc(d.errors.avatar)}</p>` : ''}
 
     <button type="button" id="su-avatar-next" class="c-button c-button--primary p-signup__submit p-signup__next--tight">次へ</button>
-    ${_skipButton('あとで設定する')}
   `, { back: _canBack(d, 5) });
 
   // プリセット一覧はサーバーから取る（ホワイトリストの実体はサーバー側）
@@ -1158,11 +1153,6 @@ function _renderAvatar(container, d) {
     await _saveStep('step5', true);
     await _gotoProfile(_normalizeStep(d, 6));
   };
-
-  document.getElementById('su-skip').onclick = async () => {
-    await _saveStep('step5', false);
-    await _gotoProfile(_normalizeStep(d, 6));
-  };
 }
 
 // ----- STEP 6：どこで知ったか -----
@@ -1188,7 +1178,6 @@ function _renderChannel(container, d) {
         placeholder="よければ教えてください（任意）" value="${_esc(d.acquisitionChannelOther || '')}">` : ''}
 
     <button id="su-channel-next" class="c-button c-button--primary p-signup__submit p-signup__next--tight">次へ</button>
-    ${_skipButton()}
   `, { back: _canBack(d, 6) });
 
   container.querySelectorAll('[data-choice]').forEach(btn => {
@@ -1211,10 +1200,6 @@ function _renderChannel(container, d) {
     });
     await _gotoProfile(_normalizeStep(d, 7));
   };
-  document.getElementById('su-skip').onclick = async () => {
-    await _saveStep('step6', false);
-    await _gotoProfile(_normalizeStep(d, 7));
-  };
 }
 
 // ----- STEP 7：イベント運営の経験 -----
@@ -1233,7 +1218,6 @@ function _renderExperience(container, d) {
     ${EXPERIENCES.map(([id, label]) => _choice(id, label, d.eventExperience === id)).join('')}
 
     <button id="su-exp-next" class="c-button c-button--primary p-signup__submit p-signup__next--tight">次へ</button>
-    ${_skipButton()}
   `, { back: _canBack(d, 7) });
 
   container.querySelectorAll('[data-choice]').forEach(btn => {
@@ -1243,10 +1227,6 @@ function _renderExperience(container, d) {
   document.getElementById('su-exp-next').onclick = async () => {
     if (!d.eventExperience) { d.errors = { _global: '選択してください' }; state.render(); return; }
     await _saveStep('step7', true, { eventExperience: d.eventExperience });
-    await _gotoProfile(_normalizeStep(d, 8));
-  };
-  document.getElementById('su-skip').onclick = async () => {
-    await _saveStep('step7', false);
     await _gotoProfile(_normalizeStep(d, 8));
   };
 }
@@ -1294,7 +1274,6 @@ function _renderQuiz(container, d) {
         </button>`).join('')}
     </div>
 
-    ${_skipButton()}
   `, { back: qi > 0 || _canBack(d, 8) });
 
   container.querySelectorAll('[data-choice]').forEach(btn => {
@@ -1310,16 +1289,15 @@ function _renderQuiz(container, d) {
     if (qi > 0) { d.quizIndex = qi - 1; state.render(); }
     else        { _backProfile(8); }
   });
-  document.getElementById('su-skip').onclick = () => _advanceQuiz(d, { skipped: true });
 }
 
-async function _advanceQuiz(d, { skipped = false } = {}) {
+async function _advanceQuiz(d) {
   const qi = d.quizIndex || 0;
   if (qi < QUIZ.length - 1) { d.quizIndex = qi + 1; state.render(); return; }
 
   // 2問とも終わったらまとめて保存（STEP 8 という1ステップの中の設問のため）
   const answered = !!d.workStylePlanning || !!d.workStyleSocial;
-  await _saveStep('step8', answered && !skipped, {
+  await _saveStep('step8', answered, {
     ...(d.workStylePlanning ? { workStylePlanning: d.workStylePlanning } : {}),
     ...(d.workStyleSocial   ? { workStyleSocial:   d.workStyleSocial }   : {}),
   });

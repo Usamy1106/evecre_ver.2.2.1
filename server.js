@@ -628,6 +628,8 @@ function userPublic(u) {
     email:      u.emailLower,
     isVerified: !!u.isVerified,
     avatarUrl:  u.avatarUrl || null,
+    // ★Google で作ったアカウント（パスワードを持たない）。アカウント作成で STEP 4・5 を出さない判定に使う（signup.js）
+    googleSignup: !!u.googleSub && !u.passwordHash,
     // ★undefined（＝新フロー以前からの既存ユーザー）は「完了済み」として扱う。
     //   ここで null を返し、クライアント側でオンボーディングへ引き戻さない。
     onboarding: u.onboarding || null,

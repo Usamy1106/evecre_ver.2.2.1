@@ -9,7 +9,7 @@
 // ★自由記述の柱は、名前を書いたあとに区分を必ず選ぶ（選ぶまで灰色のキャラ。区分の無いまま保存させない）。
 //   ★それ以前に保存された区分の無い柱（saved）は止めない（名前が候補と同じなら区分を推定、それ以外は順番のキャラ）。
 //   足した柱のキャラは下からぽこっと出る（.is-new）。開いたときは3体が順に出る（.is-entering）。
-//   キャラをタップすると、その下に名前の欄と「この柱を外す」が開く。
+//   キャラをタップすると、その下に名前の欄と「この柱を外す」が開く。欄が開いている間に候補を押すと、その柱が候補に切り替わる。
 // ★柱の id は追加したときに1回だけ振る（utils.js の newPillarId）。名前を変えても保持する。
 //   削除した柱の id は再利用しない（タスクの pillarIds が別の柱を指してしまう）。
 // ★保存済みで、タスクが紐づいている柱を外すときは確認を挟む（その場で。モーダルにしない）。
@@ -141,9 +141,9 @@ export function renderPillarEdit(appEl) {
             <img class="p-pillar-edit__cat-char" src="/images/character/character-${_esc(c.char)}.svg" alt="" aria-hidden="true">${_esc(c.label)}</button>`).join('')}
       </div>
       ${_needsCat(active) ? '<p class="p-pillar-edit__cat-note">区分を選ぶと、その区分のキャラになります。</p>' : ''}
+      <!-- ★「閉じる」は置かない（2026-12-10）。欄を閉じるのはキャラをもう一度タップ -->
       <div class="p-pillar-edit__panel-actions">
         <button type="button" data-pillar-delete="${_esc(active.id)}" class="p-pillar-edit__text-button p-pillar-edit__text-button--danger">この柱を外す</button>
-        <button type="button" data-pillar-done class="p-pillar-edit__text-button">閉じる</button>
       </div>
     </div>` : '';
 
@@ -163,9 +163,7 @@ export function renderPillarEdit(appEl) {
           </div>` : ''}
         ${_prevHtml(p)}
 
-        ${state.pillarAfterPurpose ? `<p class="p-pillar-edit__next">目的が決まりました。次に、柱を決めましょう。</p>` : ''}
         <p class="p-pillar-edit__catch">目的・目標を達成するために大事にすることを${PILLARS_MAX}つ決めよう！</p>
-        <p class="p-pillar-edit__lead">タスクを柱に紐づけると、柱ごとの進み具合がメインボードに出ます。</p>
 
         <div class="p-pillar-chars p-pillar-edit__chars${d.entering ? ' is-entering' : ''}">${slots}</div>
         ${panel}
@@ -180,7 +178,7 @@ export function renderPillarEdit(appEl) {
               ${c.items.map(name => {
                 const on = names.has(name);
                 return `<button type="button" data-pillar-suggest="${_esc(name)}" data-pillar-suggest-cat="${_esc(c.id)}" aria-pressed="${on}"
-                  ${!on && full && !hasBlank ? 'disabled' : ''}
+                  ${!on && full && !hasBlank && !active ? 'disabled' : ''}
                   class="p-pillar-edit__chip${on ? ' is-selected' : ''}">${_esc(name)}</button>`;
               }).join('')}
             </div>
@@ -246,7 +244,7 @@ function _bind(appEl, p, d) {
       label.classList.toggle('is-placeholder', !it.name.trim());
     }
     // ★名前を書いた／消したで「空の柱に候補を入れられるか」が変わる。埋まっているときの候補の押せる・押せないだけ合わせる
-    const lock = d.items.length >= PILLARS_MAX && !_blankItem(d);
+    const lock = d.items.length >= PILLARS_MAX && !_blankItem(d) && !d.activeId;
     appEl.querySelectorAll('[data-pillar-suggest][aria-pressed="false"]').forEach(b => { b.disabled = lock; });
   });
 
@@ -261,7 +259,6 @@ function _bind(appEl, p, d) {
       if (d.activeId) document.getElementById('pillar-name-input')?.focus();
     });
   });
-  appEl.querySelector('[data-pillar-done]')?.addEventListener('click', () => { d.activeId = null; state.render(); });
 
   // 区分を選ぶ（キャラが変わる）
   appEl.querySelectorAll('[data-pillar-cat]').forEach(el => {
@@ -279,6 +276,15 @@ function _bind(appEl, p, d) {
       const name = el.dataset.pillarSuggest;
       const it = d.items.find(x => x.name.trim() === name);
       if (it) { _remove(d, p, it.id); return; }
+      // ★柱を選んでいる（名前の欄が開いている）ときは、その柱を押した候補に切り替える（2026-12-10）。
+      //   id はそのまま（紐づいたタスクは切り替えた柱に付いたまま）。欄は開いたままにして、続けて選び直せる
+      const active = d.items.find(x => x.id === d.activeId);
+      if (active) {
+        Object.assign(active, { name, cat: el.dataset.pillarSuggestCat || null, suggested: true });
+        d.newId = active.id; d.confirmId = null;
+        state.render();
+        return;
+      }
       // ★「自分で足す」の空の柱があれば、後から押した候補で上書きする（同じ場所・同じキャラの枠に入る）
       const blank = _blankItem(d);
       if (blank) {
