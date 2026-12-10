@@ -687,7 +687,6 @@ section('[B] 実機で見つかった不具合');
     ok('どの経路で入ったか記録している（原因の特定用）',
       /logEvent\('signup_profile_phase_entered'/.test(body) &&
       /_enterProfilePhase\('resume'\)/.test(su) &&
-      /_enterProfilePhase\('otp_skip'\)/.test(su) &&
       /_enterProfilePhase\('otp_verified'\)/.test(su));
     ok('診断ログに日本語ラベルが付いている',
       /signup_profile_phase_entered:/.test(R('public/js/main.js')) &&

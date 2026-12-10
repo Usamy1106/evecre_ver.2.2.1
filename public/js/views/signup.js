@@ -6,11 +6,11 @@
 //   STEP 0  入口（Google / メールではじめる）＋規約同意
 //   STEP 1  メールアドレス                    [Google はスキップ]
 //   STEP 2  パスワード → ここで register + コード送信
-//   STEP 3  ワンタイムコード（スキップ可）
+//   STEP 3  ワンタイムコード（★スキップできない。2026-12-10 に「あとで認証する」を外した）
 //
-// ★アカウントは STEP 2（register）で確定する。STEP 3 の検証は後追いで、
-//   スキップしても未認証ユーザーとしてアプリを使える（既存仕様を維持）。
-//   account.js の未認証バナーからいつでも認証できる。
+// ★アカウントは STEP 2（register）で確定する。STEP 3 を済ませるまでプロフィール作成へ進めない。
+//   途中で再読み込みしても STEP 3 に戻す（resumeOnboardingIfNeeded）。
+//   以前は「あとで認証する」で未認証のまま進めた（そのときのユーザーは account.js の未認証バナーから認証できる）。
 //
 //   STEP 4  表示名 / STEP 5 アバター / STEP 6 流入経路 / STEP 7 運営経験 / STEP 8 診断
 // プロフィール質問は1問ずつ即時保存し、途中離脱しても users.onboarding から再開できる。
@@ -149,6 +149,15 @@ export function resumeOnboardingIfNeeded() {
 
   state.signup = null;                    // 前の下書きは捨てる
   state.currentView = 'CREATE_ACCOUNT_INFO';
+  // ★メール認証が済んでいなければ、プロフィールではなく確認コードの画面へ戻す（2026-12-10。スキップできないため）。
+  //   コードは送信済みなので自動では送り直さない（「コードを再送する」から送れる）
+  if (state.currentUser && !state.currentUser.isVerified) {
+    const d = _draft();
+    d.email = state.currentUser.email || '';
+    d.otpSent = true;
+    _goto(3);
+    return true;
+  }
   _enterProfilePhase('resume');
   return true;
 }
@@ -558,9 +567,6 @@ function _renderOtp(container, d) {
         メールアドレスを変更する
       </button>`}
 
-    <button type="button" id="su-otp-later" class="p-signup__later">
-      あとで認証する
-    </button>
   `);
 
   const input = document.getElementById('su-otp');
@@ -599,13 +605,6 @@ function _renderOtp(container, d) {
   });
   document.getElementById('su-newmail-save')?.addEventListener('click', () => _changeSignupEmail(d));
   document.getElementById('su-newmail')?.addEventListener('input', e => d.newEmail = e.target.value);
-
-  document.getElementById('su-otp-later').onclick = async () => {
-    logEvent('otp_deferred');
-    logEvent('signup_step_skipped', { step: 'step3' });
-    // 認証をスキップしてもプロフィール作成へは進める（アカウントは確定済み）
-    await _enterProfilePhase('otp_skip');
-  };
 
   _startCooldown(d);
 }
@@ -803,7 +802,7 @@ function _profileDots(d, step) {
 /**
  * プロフィール作成（STEP 4〜8）に入る。
  *
- * @param {string} reason 呼び出し元（'resume' | 'otp_skip' | 'otp_verified'）。
+ * @param {string} reason 呼び出し元（'resume' | 'otp_verified'）。
  *                        ★診断ログに出す。どの経路から入ったかが分からないと、
  *                          下の「完了済みなのに入ってきた」を追えない。
  *
