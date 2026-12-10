@@ -2604,6 +2604,25 @@ function _arrangeProposalSlots(list) {
   }
   return { slots, leftovers: list.filter(x => x && !used.has(x)) };
 }
+/**
+ * テンプレートで提案を作る。足りなければ避けるタイトルをゆるめて作り直す（2026-12-10）。
+ * ★tiers は「避けるタイトル」の候補を厳しい順に並べたもの。need 件そろった最初の結果を返し、
+ *   どれもそろわなければいちばん多かった結果を返す。
+ * ★本番で「過去に出した提案（recentProposalTitles・30件）」を避けると、時期に合うテンプレートが尽きて
+ *   1件しか返らず、空いた2枠に「12時間後に新しい提案が届きます」が出続けていた。
+ *   既存のタスクのタイトルは、どの段階でも避ける（呼ぶ側が tiers の全部に入れる）。
+ */
+function _templateProposalsRelaxed(opts, tiers, need) {
+  let best = null;
+  for (const existingTitles of tiers) {
+    const r = proposalEngine.generateProposals({ ...opts, existingTitles });
+    const n = (r.proposals || []).length;
+    if (!best || n > (best.proposals || []).length) best = r;
+    if (n >= need) return r;
+  }
+  return best;
+}
+
 const proposalLimiter = rateLimit({
   windowMs:       60 * 60 * 1000,
   max:            20,
@@ -2700,19 +2719,15 @@ app.post('/api/events/:id/proposals/generate', requireAuth, proposalLimiter, asy
       // 提案を絶対に空にしない（提案カードが消えるとUIが破綻するため）。
       console.error('[proposal] fell back to template engine:', e.message);
       // タイトル除外に「現在の提案」「過去の提案履歴」も含める（AI経路の avoidTitles と同等）
-      const fallbackAvoid = [
-        ...existingTitles,
-        ...(Array.isArray(flat.proposals) ? flat.proposals : []).map(x => x.title).filter(Boolean),
-        ...recentProposalTitles,
-      ];
-      const r = proposalEngine.generateProposals({
+      const currentTitles = (Array.isArray(flat.proposals) ? flat.proposals : []).map(x => x.title).filter(Boolean);
+      // ★3件そろわなければ、過去の提案 → いまの提案 の順に避けるのをやめる（既存のタスクは常に避ける）
+      const r = _templateProposalsRelaxed({
         name:           flat.name        || '',
         // ★カテゴリ判定のキーワードは概要と企画の整理（def-3）の両方から拾う
         description:    [flat.description || '', planningText].filter(Boolean).join('\n'),
         // 明示された種別があればキーワード推測（detectCategory）より優先される
         eventType:      typeof flat.eventType === 'string' ? flat.eventType : null,
         expectedScale:  typeof flat.expectedScale === 'string' ? flat.expectedScale : null,
-        existingTitles: fallbackAvoid,
         usedProposalIds,
         eventDates:     Array.isArray(flat.dates) ? flat.dates : [],
         daysLeft:       typeof flat.daysLeft === 'number' ? flat.daysLeft : null,
@@ -2722,7 +2737,11 @@ app.post('/api/events/:id/proposals/generate', requireAuth, proposalLimiter, asy
           originProposalId: m.originProposalId,
         })),
         slotTags:       PROPOSAL_SLOT_TAGS,
-      });
+      }, [
+        [...existingTitles, ...currentTitles, ...recentProposalTitles],
+        [...existingTitles, ...currentTitles],
+        existingTitles,
+      ], PROPOSAL_SLOT_TAGS.length);
       proposals  = r.proposals;
       newUsedIds = r.newUsedIds;
     }
@@ -2740,17 +2759,14 @@ app.post('/api/events/:id/proposals/generate', requireAuth, proposalLimiter, asy
     const missingSlots = arranged.slots.map((x, i) => (x ? -1 : i)).filter(i => i >= 0);
     if (missingSlots.length && typeof newUsedIds === 'undefined') {
       try {
-        const fill = proposalEngine.generateProposals({
+        // ★足りなければ避けるタイトルをゆるめる（_templateProposalsRelaxed）。AI が今回出したぶんは常に避ける
+        const currentTitles = (Array.isArray(flat.proposals) ? flat.proposals : []).map(x => x.title).filter(Boolean);
+        const aiTitles = proposals.map(x => x.title);
+        const fill = _templateProposalsRelaxed({
           name:           flat.name        || '',
           description:    [flat.description || '', planningText].filter(Boolean).join('\n'),
           eventType:      typeof flat.eventType === 'string' ? flat.eventType : null,
           expectedScale:  typeof flat.expectedScale === 'string' ? flat.expectedScale : null,
-          existingTitles: [
-            ...existingTitles,
-            ...(Array.isArray(flat.proposals) ? flat.proposals : []).map(x => x.title).filter(Boolean),
-            ...recentProposalTitles,
-            ...proposals.map(x => x.title),
-          ],
           usedProposalIds,
           eventDates:     Array.isArray(flat.dates) ? flat.dates : [],
           daysLeft:       typeof flat.daysLeft === 'number' ? flat.daysLeft : null,
@@ -2760,7 +2776,11 @@ app.post('/api/events/:id/proposals/generate', requireAuth, proposalLimiter, asy
             originProposalId: m.originProposalId,
           })),
           slotTags:       missingSlots.map(i => PROPOSAL_SLOT_TAGS[i]),
-        });
+        }, [
+          [...existingTitles, ...currentTitles, ...recentProposalTitles, ...aiTitles],
+          [...existingTitles, ...currentTitles, ...aiTitles],
+          [...existingTitles, ...aiTitles],
+        ], missingSlots.length);
         const titles = new Set(proposals.map(x => x.title));
         const pool = (fill.proposals || []).filter(x => x && !titles.has(x.title));
         const extra = [];
