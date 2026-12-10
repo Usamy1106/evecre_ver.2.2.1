@@ -93,7 +93,7 @@
   padding-top: 0;
 }
 
-.p-create-event__footer > * + * {
+.p-create-event__footer>*+* {
   margin-top: var(--space-3);
 }
 
@@ -222,7 +222,7 @@
 .p-create-event__calendar-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   margin-bottom: var(--space-2);
 }
 
@@ -233,6 +233,7 @@
 }
 
 .p-create-event__calendar-nav {
+  margin: 0 2.5em;
   padding: var(--space-2);
   border-radius: var(--radius-full);
   background-color: var(--color-bg);
@@ -372,7 +373,7 @@
   margin-bottom: var(--space-5);
 }
 
-.p-create-event__cards > * + * {
+.p-create-event__cards>*+* {
   margin-top: var(--space-2);
 }
 
