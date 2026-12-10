@@ -1358,7 +1358,8 @@ export const state = {
     //   その回で永久に流れてしまう（🔥が出ないという報告の原因だった）。
     //   既読判定は localStorage 側が持っているので、毎回評価してよい。
     if (this.currentView === 'MAIN_BOARD' && this.selectedEventId) {
-      setTimeout(() => window._app?.checkLeaderMotivationModal?.(), 300);
+      // ★2026-12-10：300 → 150ms。参加した人の案内（ようこそ → 進め方 → 🔥）を間を空けずに続けて出す
+      setTimeout(() => window._app?.checkLeaderMotivationModal?.(), 150);
     }
 
     // ★初期オンボーディング（イベント作成直後のチュートリアル）を最優先で評価する。
@@ -1389,8 +1390,12 @@ export const state = {
     // ★他モーダルより後に出す（1300ms）。重なったらフラグを立てずに持ち越すので、
     //   次の render() で再判定される。★セッション1回ゲートにしないこと
     //   （1つ出したら次の段階のステップが控えているため、render のたびに評価する）。
+    // ★参加した人の進め方（M1／L1）が控えているときだけ 150ms で出す（2026-12-10）。
+    //   ようこそを閉じてから 1.3秒空いて、つなぎ目が遅く見えていた。ようこそが残っている間は
+    //   checkOnboarding 側が順番を譲るので、同じ 150ms でも追い越さない
     if (this.currentView === 'MAIN_BOARD' && this.selectedEventId) {
-      setTimeout(() => window._app?.checkOnboarding?.(), 1300);
+      const joinSteps = (() => { try { return !!window._app?.joinStepsPending?.(); } catch (_) { return false; } })();
+      setTimeout(() => window._app?.checkOnboarding?.(), joinSteps ? 150 : 1300);
     }
 
     // ★暫定：既存メンバーのスキル回収（modals/skillCollectModal.js）。

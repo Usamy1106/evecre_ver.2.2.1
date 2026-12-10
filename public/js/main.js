@@ -62,7 +62,7 @@ import { checkJoinWelcomeModal } from './modals/joinWelcomeModal.js';
 import { openJoinFormModal } from './modals/joinFormModal.js';
 import { SKILL_TAGS, detectWebhookKind } from './constants.js';
 import { Components, initImageFallback, initImageRowRatio } from './components.js';
-import { checkOnboarding } from './onboarding.js';
+import { checkOnboarding, isJoinStepsPending } from './onboarding.js';
 import { checkIntro, abortIntroVisuals } from './onboardingIntro.js';
 import { checkGoalQuest } from './goalQuest.js';
 import { checkArchiveTour } from './archiveTour.js';
@@ -1202,6 +1202,11 @@ window._app = {
   checkLeaderMotivationModal: () => checkLeaderMotivationModal(),
   // オンボーディング（表示可否・優先度は onboarding.js が判定する）
   checkOnboarding: () => checkOnboarding(),
+  // ★参加した人の進め方（M1／L1）がこれから出るか。state.js が案内を待たせずに続けて出すために見る
+  joinStepsPending: () => {
+    const p = state.events.find(x => x.id === state.selectedEventId);
+    return !!(p && state.currentUser && isJoinStepsPending(p, state.currentUser.id));
+  },
   // 初期オンボーディング（イベント作成直後のチュートリアル）
   checkIntro: () => checkIntro(),
   checkGoalQuest: () => checkGoalQuest(),
