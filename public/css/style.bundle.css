@@ -8724,16 +8724,6 @@ body {
   color: var(--color-text);
 }
 
-/* 画面の一番下に置く「あとで」 */
-.p-signup__later {
-  width: 100%;
-  margin-top: auto;
-  padding-block: var(--space-3);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-heavy);
-  color: var(--color-text-muted);
-}
-
 /* --- STEP 4：ニックネーム -------------------------------------------------- */
 
 .p-signup__label {
