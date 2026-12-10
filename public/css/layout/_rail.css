@@ -64,9 +64,9 @@
   margin-bottom: var(--rail-home-gap);
 }
 
-/* フィードバック・設定はタブではない（道具）。通知と少し離す。量はホームの間（--rail-home-gap）の半分 */
+/* フィードバック・設定はタブではない（道具）。通知と少し離す。量はホームの間（--rail-home-gap） */
 .l-rail__item--tools {
-  margin-top: calc(var(--rail-home-gap) / 2);
+  margin-top: var(--rail-home-gap);
 }
 
 /* いま開いているタブ */
