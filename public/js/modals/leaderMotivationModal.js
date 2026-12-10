@@ -220,6 +220,12 @@ function _openModal(p) {
           <span class="p-invite__fire-fallback" id="lm-fire-fallback">🔥</span>
           <span class="p-invite__fire-lottie" id="lm-fire-idle" aria-hidden="true"></span>
           <span class="p-invite__fire-lottie" id="lm-fire-pressed" aria-hidden="true" hidden></span>
+          <!-- 炎の目（ほかのキャラと同じ白目＋虹彩。寸法の根拠は _character.css）。
+               ★Lottie が読めたときだけ出す（絵文字に落ちたときは顔を付けない）-->
+          <span class="p-invite__fire-face" aria-hidden="true">
+            <img class="p-invite__fire-eye" src="/images/character/character-eye.svg" alt="">
+            <img class="p-invite__fire-iris" src="/images/character/character-fire-iris.svg" alt="">
+          </span>
           <span class="p-invite__sparks" aria-hidden="true">
             <span class="p-invite__spark"></span>
             <span class="p-invite__spark"></span>
@@ -255,7 +261,10 @@ function _openModal(p) {
       });
       // ★絵文字を消すのは**読み込めたと分かってから**。先に消すと、
       //   json が無いときに何も出ていないボタンになる。
-      idleAnim.addEventListener('DOMLoaded', () => { if (fallbackEl) fallbackEl.hidden = true; });
+      idleAnim.addEventListener('DOMLoaded', () => {
+        if (fallbackEl) fallbackEl.hidden = true;
+        document.getElementById('lm-fire')?.classList.add('has-lottie');   // 目を出す
+      });
       idleAnim.addEventListener('data_failed', useFallback);
 
       pressedAnim = window.lottie.loadAnimation({
