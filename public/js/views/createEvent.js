@@ -102,7 +102,6 @@ export function renderCreateEventType(container) {
   container.innerHTML = _stepShell({
     step: 2, stepLabel: 'イベント作成（2/7）',
     heading: 'どんなイベントを計画中？',
-    sub: 'ぴったりの提案を出すために使います<br>あとで変更できます',
     body,
     footer: `
       <button onclick="window._app.setView('CREATE_EVENT_INFO')"
@@ -129,7 +128,6 @@ export function renderCreateEventScale(container) {
   container.innerHTML = _stepShell({
     step: 3, stepLabel: 'イベント作成（3/7）',
     heading: 'どのくらいの人に<br>来てほしい？',
-    sub: '決まっていなければ、いまの気持ちで',
     body,
     footer: `
       <button onclick="window._app.setView('CREATE_EVENT_TYPE')"
@@ -160,21 +158,21 @@ const _drag = {
 };
 
 export function renderCreateEventDates(container) {
-  const groups   = getConsecutiveGroups(state.draftEvent.dates);
-  const canNext  = true; // 開催日時は任意
+  const groups = getConsecutiveGroups(state.draftEvent.dates);
+  const canNext = true; // 開催日時は任意
 
-  const year      = _cpCal.date.getFullYear();
-  const month     = _cpCal.date.getMonth();
-  const firstDay  = new Date(year, month, 1).getDay();
-  const lastDate  = new Date(year, month + 1, 0).getDate();
-  const selected  = state.draftEvent.dates;
+  const year = _cpCal.date.getFullYear();
+  const month = _cpCal.date.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const lastDate = new Date(year, month + 1, 0).getDate();
+  const selected = state.draftEvent.dates;
 
   // 日付セル: 選択時は --create-red 色
   let cellsHtml = '';
   for (let i = 0; i < firstDay; i++) cellsHtml += `<div class="p-create-event__day--blank"></div>`;
   for (let d = 1; d <= lastDate; d++) {
     const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const isSel   = selected.includes(dateStr);
+    const isSel = selected.includes(dateStr);
     cellsHtml += `
       <div data-cp-day="${dateStr}" class="p-create-event__day${isSel ? ' is-selected' : ''}">${d}</div>`;
   }
@@ -183,9 +181,9 @@ export function renderCreateEventDates(container) {
   const selectedListHtml = groups.length === 0
     ? `<p class="p-create-event__selected-empty">日付が選択されていません</p>`
     : groups.map((g, i) => {
-        const label = g[0] === g[g.length - 1] ? g[0] : `${g[0]}〜${g[g.length - 1]}`;
-        const groupJson = encodeURIComponent(JSON.stringify(g));
-        return `
+      const label = g[0] === g[g.length - 1] ? g[0] : `${g[0]}〜${g[g.length - 1]}`;
+      const groupJson = encodeURIComponent(JSON.stringify(g));
+      return `
           <div class="p-create-event__date-tag u-animate-fade">
             <span class="p-create-event__date-tag-label">${label}</span>
             <button type="button" data-cp-remove-group="${groupJson}" class="p-create-event__date-tag-remove" aria-label="削除">
@@ -194,7 +192,7 @@ export function renderCreateEventDates(container) {
               </svg>
             </button>
           </div>`;
-      }).join('');
+    }).join('');
 
   container.innerHTML = `
     <div class="p-create-event">
@@ -219,7 +217,7 @@ export function renderCreateEventDates(container) {
             </button>
           </div>
           <div class="p-create-event__weekdays">
-            ${['日','月','火','水','木','金','土'].map(d => `<div>${d}</div>`).join('')}
+            ${['日', '月', '火', '水', '木', '金', '土'].map(d => `<div>${d}</div>`).join('')}
           </div>
           <div id="cp-cal-grid" class="p-create-event__grid">${cellsHtml}</div>
         </div>
@@ -258,7 +256,7 @@ export function renderCreateEventDates(container) {
         const group = JSON.parse(decodeURIComponent(el.dataset.cpRemoveGroup));
         state.draftEvent.dates = state.draftEvent.dates.filter(d => !group.includes(d));
         state.render();
-      } catch (_) {}
+      } catch (_) { }
     });
   });
 
@@ -347,7 +345,7 @@ function _bindCalendarDrag(container) {
     if (!e.isPrimary) return;                 // 2本目以降の指は無視する
     e.preventDefault();
     onDown(e.clientX, e.clientY);
-    try { grid.setPointerCapture(e.pointerId); } catch (_) {}
+    try { grid.setPointerCapture(e.pointerId); } catch (_) { }
   });
   grid.addEventListener('pointermove', (e) => {
     if (!_drag.active || !e.isPrimary) return;
@@ -402,21 +400,21 @@ export function renderCreateEventMotivation(container) {
   const body = `
     <div class="p-create-event__cards">
       ${MOTIVATION_CARDS.map(c => {
-        const on = sel.has(c.id);
-        return `
+    const on = sel.has(c.id);
+    return `
           <button type="button" data-cp-motiv="${c.id}"
             class="p-create-event__card${on ? ' is-selected' : ''}">
             <span class="p-create-event__card-check">${on ? _CHECK_SVG : ''}</span>
             <span class="p-create-event__card-label">${_esc(c.label)}</span>
           </button>`;
-      }).join('')}
+  }).join('')}
       ${customCard}
     </div>`;
 
   container.innerHTML = _stepShell({
     step: 5, stepLabel: 'イベント作成（5/7）',
     heading: 'リーダーとしての<br>意気込みは？',
-    sub: '当てはまるものを選んでね（複数可）<br>参加してくれた仲間に届きます',
+    sub: '（複数可）<br>参加してくれた仲間に届きます',
     body,
     footer: `
       <button onclick="window._app.proceedFromMotivation()"
@@ -438,7 +436,7 @@ export function renderCreateEventMotivation(container) {
 
   const input = container.querySelector('#cp-motiv-input');
   if (input) {
-    const card  = input.closest('[data-cp-motiv-custom]');
+    const card = input.closest('[data-cp-motiv-custom]');
     const check = card.querySelector('.p-create-event__card-check');
     input.addEventListener('input', () => {
       window._app.updateDraftMotivationText(input.value);
@@ -662,8 +660,8 @@ export function renderCreateEventInvite(container) {
         <h2 class="p-create-event__heading p-create-event__heading--spaced">チームメンバーを招待しよう！</h2>
 
         ${sec.creating ? _renderCreating(sec)
-          : sec.error    ? _renderError(sec.error)
-                         : _renderShare(sec.inviteUrl, sec)}
+      : sec.error ? _renderError(sec.error)
+        : _renderShare(sec.inviteUrl, sec)}
 
         <div class="p-create-event__footer">
           ${_steps(TOTAL_STEPS + 1, '完了')}
@@ -754,10 +752,10 @@ function _renderShare(url, sec = {}) {
          <span class="c-spinner__inline"><span class="c-spinner c-spinner--xs"></span>${_esc(svc)} と連携しています…</span>
        </p>`
     : sec.webhookResult === 'ok'
-    ? `<p class="p-create-event__integration-result">${_esc(svc)} と連携しました</p>`
-    : sec.webhookResult === 'failed'
-      ? `<p class="p-create-event__integration-result is-failed">${_esc(svc)} への連携に失敗しました。イベント設定の「外部連携」から設定し直せます</p>`
-      : '';
+      ? `<p class="p-create-event__integration-result">${_esc(svc)} と連携しました</p>`
+      : sec.webhookResult === 'failed'
+        ? `<p class="p-create-event__integration-result is-failed">${_esc(svc)} への連携に失敗しました。イベント設定の「外部連携」から設定し直せます</p>`
+        : '';
   return `
     <p class="p-create-event__done">✓ イベントを作成しました</p>
     ${whLine}
@@ -810,19 +808,19 @@ async function _createAndIssueInvite() {
     // 招待リンク発行成功 → 共有画面を表示してユーザーの操作を待つ
     sec.creating = false;
     sec.inviteUrl = `${window.location.origin}/invite/${r.invite.token}`;
-    sec.eventId   = eventId;
+    sec.eventId = eventId;
 
     // フロー全体の完走を1件で記録する（各ステップの入力有無つき）。
     // ★draftEvent のリセットは _finishAndGoToEvent なので、ここではまだ回答が残っている。
     const d = state.draftEvent || {};
     logEvent('event_create_completed', {
-      eventType:          d.eventType || null,
-      expectedScale:      d.expectedScale || null,
-      hasDates:           (d.dates?.length || 0) > 0,
+      eventType: d.eventType || null,
+      expectedScale: d.expectedScale || null,
+      hasDates: (d.dates?.length || 0) > 0,
       motivationTagCount: d.motivationTags?.length || 0,
-      hasMotivationText:  !!(d.motivationText || '').trim(),
-      hasWebhook:         !!d.webhookUrl,
-      hasParentEvent:     !!d.parentEventId,
+      hasMotivationText: !!(d.motivationText || '').trim(),
+      hasWebhook: !!d.webhookUrl,
+      hasParentEvent: !!d.parentEventId,
     });
 
     state.render();
@@ -893,7 +891,7 @@ function _fallbackCopy(text) {
   document.body.appendChild(ta);
   ta.select();
   try { document.execCommand('copy'); _toast('コピーしました'); }
-  catch (_) {}
+  catch (_) { }
   ta.remove();
 }
 
@@ -906,5 +904,5 @@ function _toast(msg) {
 }
 
 function _esc(s) {
-  return String(s ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }

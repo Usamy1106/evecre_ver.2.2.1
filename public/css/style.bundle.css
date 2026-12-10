@@ -8868,13 +8868,6 @@ body {
   color: var(--color-primary);
 }
 
-.p-signup__quiz-count {
-  margin-bottom: var(--space-2);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-heavy);
-  color: var(--color-primary);
-}
-
 .p-signup__question--wide {
   margin-bottom: var(--space-8);
   text-align: center;
