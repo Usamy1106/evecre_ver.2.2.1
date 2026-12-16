@@ -38,6 +38,7 @@ export function checkPillarNext() {
   ov.className = 'c-overlay c-overlay--center c-overlay--blur u-animate-fade';
   ov.innerHTML = `
     <div class="p-pillar-next" role="dialog" aria-modal="true" aria-labelledby="pnext-title">
+      <img src="/images/onboarding/onboarding-illustration02.webp" class="c-modal__stage-art p-pillar-next__art" width="817" height="351" alt="">
       <h2 id="pnext-title" class="p-pillar-next__title">柱が決まりました！</h2>
       <ul class="p-pillar-next__pillars">${pillars.map(n => `<li class="p-pillar-next__pillar">${_esc(n)}</li>`).join('')}</ul>
       <p class="p-pillar-next__text">次は、この柱を進める「やること」を作ってみよう。<br>まずはひとつで大丈夫です。</p>

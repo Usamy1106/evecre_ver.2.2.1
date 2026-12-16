@@ -26,7 +26,7 @@ import { PILLARS_MAX, PILLAR_NAME_MAX, PILLAR_CATEGORIES } from '../constants.js
 import { pillarCharHtml, pillarSlotHtml } from '../pillarChars.js';
 import { unassignedCount } from './pillarAssign.js';
 import { markPillarNextPending } from '../modals/pillarNextModal.js';
-import { api } from '../api.js';
+import { prevGeneration, prevGenerationHtml } from '../prevGeneration.js';
 
 function _esc(s) {
   return String(s ?? '')
@@ -50,40 +50,21 @@ function _draft(p) {
   return state.pillarDraft;
 }
 
-// 前の代の柱（sourceId → { loading, pillars, title }。画面を開いている間だけ覚える）
-const _prev = new Map();
+// 前の代の柱（読むだけ。取り方と見た目は prevGeneration.js。2026-12-16 に共通化し、「参考です。…」の一文は外した）
 let _prevLogged = null;
-
-/** 前の代の柱を取る（1回だけ）。取れたら描き直す（名前の入力中は描き直さず、次の描き直しで出す） */
-function _prevPillars(sourceId) {
-  const c = _prev.get(sourceId);
-  if (c) return c;
-  const entry = { loading: true, pillars: null, title: '' };
-  _prev.set(sourceId, entry);
-  const member = state.events.some(e => e.id === sourceId);
-  (member ? api.handoverSource(sourceId) : api.exploreEvent(sourceId)).then(r => {
-    entry.loading = false;
-    entry.pillars = r?.ok && Array.isArray(r.pillars) && r.pillars.length ? r.pillars.filter(Boolean) : null;
-    entry.title = String(r?.basic?.title || '');
-    if (state.currentView === 'PILLAR_EDIT' && document.activeElement?.id !== 'pillar-name-input') state.render();
-  }).catch(() => { entry.loading = false; });
-  return entry;
-}
 
 function _prevHtml(p) {
   if (!p.parentEventId) return '';
-  const c = _prevPillars(p.parentEventId);
+  const c = prevGeneration(p.parentEventId, () => {
+    // 名前の入力中は描き直さず、次の描き直しで出す
+    if (state.currentView === 'PILLAR_EDIT' && document.activeElement?.id !== 'pillar-name-input') state.render();
+  });
   if (!c.pillars) return '';
   if (_prevLogged !== p.id) {
     _prevLogged = p.id;
     logEvent('pillar_prev_shown', { eventId: p.id, prev: c.pillars.length });
   }
-  return `
-    <div class="p-pillar-edit__prev">
-      <p class="p-pillar-edit__prev-label">前の代${c.title ? `「${_esc(c.title)}」` : ''}の柱</p>
-      <ul class="p-pillar-edit__prev-list">${c.pillars.map(n => `<li>${_esc(n)}</li>`).join('')}</ul>
-      <p class="p-pillar-edit__prev-note">参考です。今回の柱は、今回の目的から決めます。</p>
-    </div>`;
+  return prevGenerationHtml(c, 'pillars');
 }
 
 /** その柱に紐づいているタスクの数（外す確認に出す） */
