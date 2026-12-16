@@ -26,6 +26,7 @@ import { editorFormatButtonsHtml } from '../clearEditor.js';
 import { showConfirmDialog } from '../dialog.js';
 import { logEvent } from '../logger.js';
 import { inheritedRecordsHtml } from './handoverPick.js';
+import { prevGeneration, prevGenerationHtml } from '../prevGeneration.js';
 import { pressStart, pressCancel, liftUntilClosed } from '../motion.js';
 
 function _esc(s) {
@@ -216,7 +217,21 @@ function _renderMissionInfo(p, m) {
     ${(tagsHtml || deadline) ? `
       <div class="p-mission-detail__meta">${tagsHtml}${deadline}</div>` : ''}
     ${desc ? `<p class="p-mission-detail__description">${_esc(desc)}</p>` : '<div class="p-mission-detail__spacer"></div>'}
+    ${_prevGenHtml(m)}
     ${inheritedRecordsHtml(m)}`;
+}
+
+// 引き継いだイベントの概要（def-3）・目的（def-1）では、前の代の同じものを読むだけで出す（柱の設定ページと同じ。2026-12-16）
+function _prevGenHtml(m) {
+  const kind = m.id === 'def-1' ? 'purpose' : m.id === 'def-3' ? 'summary' : null;
+  if (!kind) return '';
+  const p = state.events.find(x => x.id === state.selectedEventId);
+  if (!p?.parentEventId) return '';
+  const c = prevGeneration(p.parentEventId, () => {
+    // ★描き直しは編集欄のノードを差し戻すので、書きかけは消えない（下の renderMissionDetail を参照）
+    if (state.currentView === 'MISSION_DETAIL') state.render();
+  });
+  return prevGenerationHtml(c, kind);
 }
 
 // ===============================================

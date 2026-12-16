@@ -140,6 +140,7 @@
 | 本文の見出し・箇条書き（書式の印 {{h}} / {{l}}） | `object/component/_rich-text.css` |
 | 非公開テキスト（書式の印 {{p}}。半透明＋左の線） | `object/utility/_private-text.css` |
 | 「この活動記録を共有する」の大きなチェック | `object/component/_share-check.css` |
+| 前の代の目的・概要・柱（読むだけ） | `object/component/_prev-gen.css` |
 | モーダルのフェードイン（`u-animate-fade`） | `object/utility/_transition.css` |
 | ノッチ・ホームインジケータの回避 | `object/utility/_safe-area.css` |
 | スクロールバーを隠す（`u-no-scrollbar`） | `object/utility/_scroll.css` |
@@ -325,6 +326,7 @@ public/css/
 │  ├─ _editor.css               ✅ c-editor / c-editor-field（clearEditor.js）
 │  ├─ _rich-text.css            ✅ c-rich-text（本文の見出し・箇条書き）
 │  ├─ _share-check.css          ✅ c-share-check（Components.ShareCheck）
+│  ├─ _prev-gen.css             ✅ c-prev-gen（前の代の目的・概要・柱）
 │  ├─ _context-menu.css         ✅ c-context-menu
 │  ├─ _emoji-picker.css         ✅ c-emoji-picker
 │  ├─ _coach-mark.css           ✅ coachMark.js

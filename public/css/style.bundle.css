@@ -5116,6 +5116,49 @@ body {
   color: var(--color-text-muted);
 }
 
+/* ===== object/component/_prev-gen.css ===== */
+/* ==========================================================================
+   Object / Component / prev-gen — 前の代のイベントの目的・概要・柱（読むだけ）
+   使用箇所: public/js/prevGeneration.js の prevGenerationHtml
+             （柱の設定ページ views/pillarEdit.js・概要／目的のタスク詳細 views/missionDetail.js）
+
+   ★読むだけ。候補のチップや入力欄と形を変え、押せるように見せない（点線の枠）
+   ▼ マークアップの場所
+     public/js/prevGeneration.js … prevGenerationHtml
+   ========================================================================== */
+
+.c-prev-gen {
+  margin-top: var(--space-3);
+  margin-bottom: var(--space-4);   /* 下に入力欄が続く（タスク詳細）ので離す */
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.c-prev-gen__label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-heavy);
+  color: var(--color-text-muted);
+}
+
+.c-prev-gen__list {
+  margin-top: var(--space-1);
+  padding-left: 1.2em;
+  list-style: disc;
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+  color: var(--color-text);
+}
+
+.c-prev-gen__text {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+  color: var(--color-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ===== object/component/_context-menu.css ===== */
 /* ==========================================================================
    Object / Component / context-menu — 長押し・右クリックで出るメニュー
@@ -14938,34 +14981,7 @@ border: 2px solid var(--bg-textbox);
   white-space: pre-wrap;
 }
 
-/* 前の代の柱（2026-11-14）。★読むだけ。候補のチップと形を変え、押せるように見せない */
-.p-pillar-edit__prev {
-  margin-top: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.p-pillar-edit__prev-label {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-heavy);
-  color: var(--color-text-muted);
-}
-
-.p-pillar-edit__prev-list {
-  margin-top: var(--space-1);
-  padding-left: 1.2em;
-  list-style: disc;
-  font-size: var(--font-size-sm);
-  line-height: 1.7;
-  color: var(--color-text);
-}
-
-.p-pillar-edit__prev-note {
-  margin-top: var(--space-1);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-}
+/* 前の代の柱は component の c-prev-gen（_prev-gen.css。2026-12-16 に共通化）*/
 
 .p-pillar-edit__catch {
   margin-top: var(--space-4);
@@ -15200,6 +15216,12 @@ border: 2px solid var(--bg-textbox);
   border-radius: var(--radius-md);
   text-align: center;
   background-color: var(--color-surface);
+}
+
+/* 見出しの上の絵（onboarding-illustration02。大きさは c-modal__stage-art）2026-12-16 */
+.p-pillar-next__art {
+  display: block;
+  margin-bottom: var(--space-3);
 }
 
 .p-pillar-next__title {

@@ -64,34 +64,7 @@
   white-space: pre-wrap;
 }
 
-/* 前の代の柱（2026-11-14）。★読むだけ。候補のチップと形を変え、押せるように見せない */
-.p-pillar-edit__prev {
-  margin-top: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.p-pillar-edit__prev-label {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-heavy);
-  color: var(--color-text-muted);
-}
-
-.p-pillar-edit__prev-list {
-  margin-top: var(--space-1);
-  padding-left: 1.2em;
-  list-style: disc;
-  font-size: var(--font-size-sm);
-  line-height: 1.7;
-  color: var(--color-text);
-}
-
-.p-pillar-edit__prev-note {
-  margin-top: var(--space-1);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-}
+/* 前の代の柱は component の c-prev-gen（_prev-gen.css。2026-12-16 に共通化）*/
 
 .p-pillar-edit__catch {
   margin-top: var(--space-4);
@@ -326,6 +299,12 @@
   border-radius: var(--radius-md);
   text-align: center;
   background-color: var(--color-surface);
+}
+
+/* 見出しの上の絵（onboarding-illustration02。大きさは c-modal__stage-art）2026-12-16 */
+.p-pillar-next__art {
+  display: block;
+  margin-bottom: var(--space-3);
 }
 
 .p-pillar-next__title {
