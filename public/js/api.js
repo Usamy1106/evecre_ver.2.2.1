@@ -9,6 +9,8 @@ const HEADERS_JSON = { 'Content-Type': 'application/json' };
 // ★タイムアウトが無いと、「繋がるが応答が返らない」回線（家庭回線のポート枯渇など）で
 //   iOS は 75 秒前後まで待つ。その間アプリは「読み込み中」のまま固まって見える。
 const TIMEOUT_MS = 8000;
+// AI のミッション提案の生成だけは長く待つ（generateProposals を参照）
+const PROPOSAL_GEN_TIMEOUT_MS = 70000;
 const RETRY_BACKOFF_MS = 600;
 
 /**
@@ -415,8 +417,12 @@ export const api = {
     return json || { ok: false };
   },
   // タスク提案を動的生成
+  // ★待つ時間は 70 秒（2026-12-16）。既定の 8 秒では、AI の生成（1回 7.5〜10 秒・最大2回 × 25 秒）が
+  //   返る前に打ち切っていた。サーバーは生成を終えて lastProposalGeneratedAt を打つので、提案は空のまま
+  //   「12時間後に新しい提案が届きます」になる（本番で作った直後のイベントで実際に起きた）。
+  //   ★lib/aiProposalClient.js の TIMEOUT_MS と試行回数を変えたら、ここも見直すこと
   async generateProposals(eventId) {
-    const { json } = await _send('POST', `/api/events/${eventId}/proposals/generate`);
+    const { json } = await _send('POST', `/api/events/${eventId}/proposals/generate`, undefined, { timeout: PROPOSAL_GEN_TIMEOUT_MS });
     return json || { ok: false };
   },
 
