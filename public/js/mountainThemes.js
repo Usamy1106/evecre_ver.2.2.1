@@ -108,6 +108,122 @@ export const BG_THEMES = [
     cloud: { every: 1, speed: [110, 190], dir: 'rtl',
              sizeMin: 500, sizeMax: 880, skyMin: 250, skyMax: 1100 },
   },
+
+  // ── 2026-12-17 に足した9テーマ ─────────────────────────────
+  // ★草木の量は「素材の種類の数」で決めた。種類が少ないのにたくさん植えると、
+  //   同じ絵が何度も並んで見える（ユーザーの指示：種類が少ないテーマは控えめに）。
+  //     6種 … every 1・0〜2本（morning-meadow と同じ）
+  //     4〜5種 … every 2・0〜2本（半分）
+  //     3種 … every 3・0〜1本（ときどき1本）
+  //     0種 … null（雲で空の情報量を補う。snowy-mountain と同じ考え方）
+  //   素材を足したら、この段階に合わせて見直すこと。
+  // ★雲は全テーマで出す（ユーザーの指示）。
+
+  {
+    id: 'snowfield',
+    sky: '#E6EEF5',
+    // 雪原。草木なし。snowy-mountain より少しなだらかに
+    landform: { advanceMin: 420, advanceMax: 760 },
+    WorldSpawnedObjects: null,
+    phenomenon: null,
+    cloud: { every: 2, speed: [110, 190], dir: 'rtl',
+             sizeMin: 500, sizeMax: 880, skyMin: 250, skyMax: 1100 },
+  },
+
+  {
+    id: 'tranquil-forest',
+    sky: '#DDEFE6',
+    // 静かな森。草木の素材なし。雲はゆっくり
+    landform: { advanceMin: 440, advanceMax: 740 },
+    WorldSpawnedObjects: null,
+    phenomenon: null,
+    cloud: { every: 2, speed: [120, 200], dir: 'rtl',
+             sizeMin: 500, sizeMax: 880, skyMin: 220, skyMax: 1000 },
+  },
+
+  {
+    id: 'deep-cold',
+    sky: '#E2E6EE',
+    // 草木6種
+    landform: { advanceMin: 420, advanceMax: 720 },
+    WorldSpawnedObjects: { every: 1, countMin: 0, countMax: 2,
+             sizeMin: 480, sizeMax: 860, sinkMin: 150, sinkMax: 1400 },
+    phenomenon: null,
+    cloud: { every: 4, speed: [100, 170], dir: 'rtl',
+             sizeMin: 500, sizeMax: 880, skyMin: 200, skyMax: 950 },
+  },
+
+  {
+    id: 'light-mist',
+    sky: '#EAF4F2',
+    // 草木6種。霧のテーマなので雲は多めでゆっくり
+    landform: { advanceMin: 440, advanceMax: 740 },
+    WorldSpawnedObjects: { every: 1, countMin: 0, countMax: 2,
+             sizeMin: 480, sizeMax: 860, sinkMin: 150, sinkMax: 1400 },
+    phenomenon: null,
+    cloud: { every: 3, speed: [120, 200], dir: 'both',
+             sizeMin: 520, sizeMax: 900, skyMin: 200, skyMax: 1000 },
+  },
+
+  {
+    id: 'fairy-garden',
+    sky: '#EEF3DC',
+    // 草木5種
+    landform: { advanceMin: 420, advanceMax: 720 },
+    WorldSpawnedObjects: { every: 2, countMin: 0, countMax: 2,
+             sizeMin: 480, sizeMax: 860, sinkMin: 150, sinkMax: 1400 },
+    phenomenon: null,
+    cloud: { every: 4, speed: [90, 160], dir: 'rtl',
+             sizeMin: 520, sizeMax: 900, skyMin: 200, skyMax: 900 },
+  },
+
+  {
+    id: 'sun-dappled',
+    sky: '#F2EEDB',
+    // 草木4種
+    landform: { advanceMin: 420, advanceMax: 720 },
+    WorldSpawnedObjects: { every: 2, countMin: 0, countMax: 2,
+             sizeMin: 480, sizeMax: 860, sinkMin: 150, sinkMax: 1400 },
+    phenomenon: null,
+    cloud: { every: 4, speed: [90, 160], dir: 'ltr',
+             sizeMin: 520, sizeMax: 900, skyMin: 200, skyMax: 900 },
+  },
+
+  {
+    id: 'danse',
+    sky: '#DDEFE3',
+    // 草木3種
+    landform: { advanceMin: 420, advanceMax: 720 },
+    WorldSpawnedObjects: { every: 3, countMin: 0, countMax: 1,
+             sizeMin: 480, sizeMax: 860, sinkMin: 150, sinkMax: 1400 },
+    phenomenon: null,
+    cloud: { every: 3, speed: [90, 160], dir: 'rtl',
+             sizeMin: 520, sizeMax: 900, skyMin: 200, skyMax: 950 },
+  },
+
+  {
+    id: 'lush',
+    sky: '#DCEFE8',
+    // 草木3種
+    landform: { advanceMin: 400, advanceMax: 720 },
+    WorldSpawnedObjects: { every: 3, countMin: 0, countMax: 1,
+             sizeMin: 480, sizeMax: 860, sinkMin: 150, sinkMax: 1400 },
+    phenomenon: null,
+    cloud: { every: 3, speed: [90, 160], dir: 'both',
+             sizeMin: 520, sizeMax: 900, skyMin: 200, skyMax: 950 },
+  },
+
+  {
+    id: 'rust',
+    sky: '#EFE8DC',
+    // 草木3種
+    landform: { advanceMin: 420, advanceMax: 740 },
+    WorldSpawnedObjects: { every: 3, countMin: 0, countMax: 1,
+             sizeMin: 480, sizeMax: 860, sinkMin: 150, sinkMax: 1400 },
+    phenomenon: null,
+    cloud: { every: 3, speed: [80, 150], dir: 'rtl',
+             sizeMin: 500, sizeMax: 880, skyMin: 200, skyMax: 950 },
+  },
 ];
 
 /** テーマ設定を id で引く。未知の id は null（呼び出し側で読み飛ばす） */
