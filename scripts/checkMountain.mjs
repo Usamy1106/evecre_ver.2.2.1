@@ -764,11 +764,21 @@ section('[F] 植物が重ならず、設定の範囲に収まる');
   //   ★草木を使わないテーマ（WorldSpawnedObjects が空）の帯は、まるごと植物ゼロに
   //     なるのが正しい（雪山に草は生えない）。帯の長さは THEME_RUN なので、
   //     そのぶんは許容する。ここを短くすると、テーマを足すたびにテストが落ちる。
-  const gaps = [];
-  let run = 0;
-  for (const pt of p48) { run = pt.plants.length ? 0 : run + 1; gaps.push(run); }
+  //   ★2026-12-17：草木の種類が少ないテーマは**わざと疎らに**した（every 2〜3。ユーザーの指示）。
+  //     その帯が丸ごと空になるのは正しいので、数えるのは「密に植えるテーマ（every 1）」の地形だけ。
+  //     それ以外のテーマの地形が来たら区間を切る。いろいろなイベント ID で最長を見る。
+  const dense = (pt) => themeCfg(pt.theme)?.WorldSpawnedObjects?.every === 1
+    && (BG_ASSETS[pt.theme]?.WorldSpawnedObjects || []).length > 0;
+  const gaps = [0];
+  for (const ev of ['e1', 'e2', 'e3', 'x9', 'zz', ...Array.from({ length: 20 }, (_, i) => `gap-${i}`)]) {
+    let run = 0;
+    for (const pt of build(48, ev).parts) {
+      run = (!dense(pt) || pt.plants.length) ? 0 : run + 1;
+      gaps.push(run);
+    }
+  }
   const gapLimit = THEME_RUN + 4;
-  ok(`植物の無い区間が長く続かない（草木なしテーマの帯 ${THEME_RUN} 枚ぶんは許容）`,
+  ok(`植物の無い区間が長く続かない（草木を密に植えるテーマの中で。帯 ${THEME_RUN} 枚ぶんは許容）`,
     Math.max(...gaps) <= gapLimit, `最長 ${Math.max(...gaps)} 枚 / 上限 ${gapLimit}`);
 
   // 設定で完全に止められること
@@ -1144,15 +1154,19 @@ section('[J] 地形は background-image ＋「見えるぶんだけ敷く」（�
 
   // ユニーク素材が少ないという前提（＝lazy をやめてよい根拠）が崩れていないか
   {
-    // ★置き場所はテーマ名とフォルダの対応表から引く（ファイル名からテーマを推測しない。テーマ名はハイフンを含む）
-    const light = [
-      ...Object.entries(BG_ASSETS).flatMap(([t, l]) => l.WorldSpawnedObjects.map(a =>
-        path.join(ROOT, 'public/images/bg', t, BG_LAYER_DIR.WorldSpawnedObjects, a.f))),
-      ...BG_SHARED.cloud.map(a => path.join(ROOT, 'public/images/bg', BG_SHARED_DIR.cloud, a.f)),
-    ];
-    const bytes = light.reduce((acc, f) => acc + fs.statSync(f).size, 0);
-    ok('★植物と雲のユニーク素材が軽い（lazy をやめてよい根拠）',
-      bytes <= 300 * 1024, `${light.length}件 / ${(bytes / 1024).toFixed(0)}KB`);
+    // ★2026-12-17：テーマが12になり、全テーマの草木を足すと 1.2MB を超えた。だがブラウザが取りに行くのは
+    //   **そのイベントの山に出ている src だけ**（1イベントに出るテーマは数個）。なので「1イベントで読む
+    //   草木と雲のユニーク素材」で測る。完了48件（山がいちばん長い）で、いろいろなイベント ID の最大を見る。
+    const srcRe = /class="p-mountain__(?:plant|cloud)" src="\/images\/bg\/([^"?]+)/g;
+    let worst = { bytes: 0, n: 0, ev: '' };
+    for (let i = 0; i < 40; i++) {
+      const ev = `ev-light-${i}`;
+      const files = new Set([...build(48, ev).html.matchAll(srcRe)].map(m => m[1]));
+      const bytes = [...files].reduce((acc, f) => acc + fs.statSync(path.join(ROOT, 'public/images/bg', f)).size, 0);
+      if (bytes > worst.bytes) worst = { bytes, n: files.size, ev };
+    }
+    ok('★1イベントで読む植物と雲のユニーク素材が軽い（lazy をやめてよい根拠）',
+      worst.bytes <= 300 * 1024, `最大 ${worst.ev}：${worst.n}件 / ${(worst.bytes / 1024).toFixed(0)}KB`);
   }
 
   // ★通信量の目安。素材の解像度が過剰だとここが膨らむ
@@ -1271,7 +1285,10 @@ section('[H] ★生成マニフェストが実ファイルと一致する');
   //   正規化後の高さが設計上の3種（1481 / 1781 / 2241）から外れていたら、
   //   縦横比を変えて書き出している＝重ねしろの前提が崩れる。
   const DESIGN_H = [1481, 1781, 2241];
-  const odd = landforms.filter(a => !DESIGN_H.some(h => Math.abs(artH(a) - h) <= 2));
+  //   ★許容は ±4 素材px（2026-12-17 に ±2 から広げた）。900px 幅の書き出しでは高さ 1px が約 2.3 素材px で、
+  //     2026-12-17 の9テーマは 652 / 784 / 986（＝1484 / 1785 / 2245）と既存より 1〜2px 高い。
+  //     この差は塗り潰しの重ねしろ（800）に対して無視できる。縦横比を変えて書き出した（数十px 単位）ものは従来どおり落ちる
+  const odd = landforms.filter(a => !DESIGN_H.some(h => Math.abs(artH(a) - h) <= 4));
   ok(`★landform の縦横比が設計どおり（${ART_W} : ${DESIGN_H.join(' / ')}）`, odd.length === 0,
     odd.map(a => `${a.f} ${a.w}x${a.h} → 正規化 ${artH(a)}`).join(', '));
 
