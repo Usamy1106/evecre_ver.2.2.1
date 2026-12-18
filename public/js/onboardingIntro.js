@@ -22,7 +22,7 @@
 import { state } from './state.js';
 import { Components } from './components.js';
 import { logEvent } from './logger.js';
-import { setIntroRunningProbe } from './modalGuard.js';
+import { setIntroRunningProbe, AUTO_MODAL_IDS } from './modalGuard.js';
 import { showCoachMark, closeCoachMark } from './modals/coachMark.js';
 import { startTooltipTour, closeTooltipTour } from './modals/tooltipTour.js';
 import { isLeaderMotivationPending, addMotivationWaitProbe } from './modals/leaderMotivationModal.js';
@@ -260,6 +260,7 @@ const USAGE_PAGES = [
 
 export function showUsageModal() {
   if (document.getElementById(USAGE_ID)) return;
+  if (isOtherAutoModalOpen()) return;   // ★ほかのモーダルが閉じてから（次の render で出し直す）
   setIntroRunning(true);
 
   const overlay = document.createElement('div');
@@ -323,6 +324,18 @@ export function showUsageModal() {
 /** コーチマークが開いているか（多重表示の防止） */
 function isCoachOpen() {
   return !!document.getElementById('coach-mark-overlay');
+}
+
+/**
+ * ほかの自動モーダル（意気込み🔥・ようこそ など）が開いているか。
+ * ★①②を始める前に必ず見る。🔥はモーダルを開いた時点で既読になるので、
+ *   isLeaderMotivationPending だけでは「🔥が開いている間」を止められない
+ *   （🔥が開いたまま②のコーチマークが始まっていた。2026-12-18）。
+ *   ここで待てば、🔥を閉じたときの state.render() で②へ進む。
+ * ★isAnyAutoModalOpen は使わない（進行中フラグ＝自分自身でも true になる）
+ */
+function isOtherAutoModalOpen() {
+  return AUTO_MODAL_IDS.some(id => id !== 'coach-mark-overlay' && !!document.getElementById(id));
 }
 
 /**
@@ -470,6 +483,8 @@ export function showFeatureTour() {
   const p = state.events.find(x => x.id === state.selectedEventId);
   if (!p || !state.currentUser) return;
   if (isCoachOpen()) return;
+  // ★意気込み🔥などが開いている間は始めない（閉じたときの render() で始まる）
+  if (isOtherAutoModalOpen()) return;
   // ★①がまだ開いている間は次へ進めない。SSE などで render() が走ったときに、
   //   まだ「わかった」を押していないのにモーダルの上へコーチマークが
   //   重なるのを防ぐ（保険。通常は状態が進んでいないのでここまで来ない）。
